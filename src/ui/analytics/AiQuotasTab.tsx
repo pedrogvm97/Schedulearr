@@ -39,6 +39,8 @@ import {
   Switch,
   NumberField,
   ProgressBar,
+  Popover,
+  MenuSection,
 } from '@/ui/primitives';
 
 export function AiQuotasTab() {
@@ -215,41 +217,93 @@ export function AiQuotasTab() {
   const dailyLimit = studio?.config?.dailyImageQuota ?? 100;
 
   return (
-    <div className="space-y-5">
-      {/* Header Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={aiPaused ? 'warn' : imagesToday >= dailyLimit ? 'danger' : 'ok'}>
-            {aiPaused ? 'Paused' : `${imagesToday} / ${dailyLimit}`}
-          </Badge>
-          {(['24h', '7d', '30d', 'all'] as const).map((r) => (
-            <TextButton key={r} size="sm" active={range === r} onClick={() => setRange(r)}>
-              {r.toUpperCase()}
-            </TextButton>
+    <div className="space-y-6">
+      {/* Flat Hairline KPI Strip + Clean Popover Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:divide-x sm:divide-white/[0.07] flex-1">
+          {[
+            { label: 'Images', val: totals.imagesGenerated ?? 0 },
+            { label: 'Audio', val: `${Number(totals.audioHours || 0).toFixed(1)}h` },
+            { label: 'Requests', val: totals.totalRequests ?? 0 },
+            { label: 'Tokens', val: Number(totals.totalTokens || 0).toLocaleString() },
+          ].map((k) => (
+            <div key={k.label} className="sm:pl-5 first:pl-0">
+              <div className="text-xs text-[#657185]">{k.label}</div>
+              <div className="text-2xl font-semibold tabular-nums text-[#f2f4f8] mt-0.5">{k.val}</div>
+            </div>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <IconButton icon={<Play />} title="Run Audiobook Studio queue now" variant="primary" size="sm" onClick={() => void runStudioAction('run_queue', 'Queue triggered')} />
-          <IconButton icon={<RotateCcw />} title="Reset daily image quota" size="sm" onClick={() => void runStudioAction('reset_daily_quota', 'Quota reset')} />
-          <IconButton icon={<RefreshCw />} title="Retry failed chapters" size="sm" onClick={() => void runStudioAction('retry_failed_chapters', 'Retrying failed chapters')} />
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Badge dot tone={aiPaused ? 'warn' : imagesToday >= dailyLimit ? 'danger' : 'ok'}>
+            {aiPaused ? 'Paused' : `${imagesToday}/${dailyLimit}`}
+          </Badge>
+
+          <Popover
+            align="right"
+            widthClass="w-44"
+            trigger={({ toggle }) => (
+              <TextButton size="sm" onClick={toggle} title="Change time range">
+                {range.toUpperCase()}
+              </TextButton>
+            )}
+          >
+            {({ close }) => (
+              <MenuSection label="Range">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(['24h', '7d', '30d', 'all'] as const).map((r) => (
+                    <TextButton key={r} size="sm" active={range === r} onClick={() => { setRange(r); close(); }}>
+                      {r.toUpperCase()}
+                    </TextButton>
+                  ))}
+                </div>
+              </MenuSection>
+            )}
+          </Popover>
+
           <IconButton
             icon={aiPaused ? <Play /> : <Pause />}
             title={aiPaused ? 'Resume AI workers' : 'Pause AI workers'}
-            variant={aiPaused ? 'active' : 'warning'}
             size="sm"
+            active={aiPaused}
             onClick={() => void runAnalyticsAction({ action: 'set_ai_paused', paused: !aiPaused }, aiPaused ? 'Resumed' : 'Paused')}
           />
-          <IconButton icon={<Sparkles />} title="Auto-detect provider limits" size="sm" onClick={() => void runAnalyticsAction({ action: 'auto_detect_limits' }, 'Limits detected')} />
-          <IconButton icon={<Activity />} title="Ping providers" size="sm" loading={loading} onClick={() => void fetchAnalytics(true)} />
-          <IconButton icon={<Trash2 />} title="Clean generated AI assets" size="sm" variant="danger" onClick={() => setCleanupOpen(true)} />
+
+          <Popover
+            align="right"
+            widthClass="w-60"
+            trigger={({ open, toggle }) => (
+              <IconButton icon={<Sliders />} title="AI worker & quota actions" size="sm" active={open} onClick={toggle} />
+            )}
+          >
+            {({ close }) => (
+              <div className="space-y-1">
+                <MenuSection label="Worker">
+                  <div className="flex flex-wrap gap-1.5">
+                    <TextButton size="sm" variant="primary" onClick={() => { void runStudioAction('run_queue', 'Queue triggered'); close(); }}>Run</TextButton>
+                    <TextButton size="sm" onClick={() => { void runStudioAction('reset_daily_quota', 'Quota reset'); close(); }}>Reset</TextButton>
+                    <TextButton size="sm" onClick={() => { void runStudioAction('retry_failed_chapters', 'Retrying failed chapters'); close(); }}>Retry</TextButton>
+                  </div>
+                </MenuSection>
+                <MenuSection label="Providers">
+                  <div className="flex flex-wrap gap-1.5">
+                    <TextButton size="sm" onClick={() => { void runAnalyticsAction({ action: 'auto_detect_limits' }, 'Limits detected'); close(); }}>Detect</TextButton>
+                    <TextButton size="sm" onClick={() => { void fetchAnalytics(true); close(); }}>Ping</TextButton>
+                    <TextButton size="sm" variant="danger" onClick={() => { setCleanupOpen(true); close(); }}>Clean</TextButton>
+                  </div>
+                </MenuSection>
+              </div>
+            )}
+          </Popover>
+
+          <IconButton icon={<RefreshCw />} title="Refresh telemetry" size="sm" loading={loading} onClick={() => void fetchAnalytics(true)} />
         </div>
       </div>
 
-      {/* Stuck Books Alert (Fixed literal $ typo!) */}
+      {/* Stuck Books Alert */}
       {stuckBooks.length > 0 && (
-        <Card padding="sm" className="border-[#f59e0b]/50 bg-[#f59e0b]/10 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-base font-semibold text-[#fcd34d]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#f59e0b]/10 border border-[#f59e0b]/30">
+          <div className="flex items-center gap-2.5 text-base font-medium text-[#fcd34d]">
             <AlertTriangle className="w-5 h-5 shrink-0" />
             <span>{stuckBooks.length} books waiting</span>
           </div>
@@ -260,26 +314,8 @@ export function AiQuotasTab() {
             size="sm"
             onClick={() => void runStudioAction('reset_daily_quota', 'Resumed')}
           />
-        </Card>
+        </div>
       )}
-
-      {/* 4 Summary Totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { label: 'Images', val: totals.imagesGenerated ?? 0, icon: <ImageIcon className="w-5 h-5 text-[#14b8a6]" /> },
-          { label: 'Audio', val: `${Number(totals.audioHours || 0).toFixed(1)}h`, icon: <Headphones className="w-5 h-5 text-[#38bdf8]" /> },
-          { label: 'Requests', val: totals.totalRequests ?? 0, icon: <Zap className="w-5 h-5 text-[#f59e0b]" /> },
-          { label: 'Tokens', val: Number(totals.totalTokens || 0).toLocaleString(), icon: <Cpu className="w-5 h-5 text-[#a78bfa]" /> },
-        ].map((k) => (
-          <Card key={k.label} padding="sm" className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-[#aeb8c9]">{k.label}</span>
-              {k.icon}
-            </div>
-            <div className="text-2xl font-semibold tabular-nums text-white">{k.val}</div>
-          </Card>
-        ))}
-      </div>
 
       {/* Peak Usage Trends (RPM / TPM / RPD) */}
       <Card className="space-y-4">
@@ -304,7 +340,7 @@ export function AiQuotasTab() {
             { title: 'TPM', key: 'peakTpm', limit: selectedProvider?.tpmLimit || 1000000, color: '#38bdf8' },
             { title: 'RPD', key: 'requests', limit: selectedProvider?.rpdLimit || 1500, color: '#f59e0b' },
           ].map((chart) => (
-            <div key={chart.title} className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
+            <div key={chart.title} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-base font-semibold text-white">{chart.title}</span>
                 <Badge tone="neutral">{Number(chart.limit).toLocaleString()}</Badge>
@@ -378,7 +414,7 @@ export function AiQuotasTab() {
                   { label: 'Images', used: prov.dailyImagesUsed || 0, max: prov.dailyImagesLimit || 0, pct: imgPct },
                   { label: 'Audio (h)', used: Number(prov.dailyAudioHoursUsed || 0).toFixed(1), max: prov.dailyAudioHoursLimit || 0, pct: audPct },
                 ].map((bar) => (
-                  <div key={bar.label} className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1.5">
+                  <div key={bar.label} className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1.5">
                     <div className="flex justify-between text-sm tabular-nums">
                       <span className="text-[#aeb8c9]">{bar.label}</span>
                       <span className="text-white font-semibold">{bar.used} / {bar.max}</span>
@@ -389,7 +425,7 @@ export function AiQuotasTab() {
               </div>
 
               {isEditing && (
-                <div className="p-4 rounded-xl bg-[#0f1217] border border-[#2b3444] space-y-4">
+                <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.1] space-y-4">
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <Select
                       label="Tier"
@@ -454,7 +490,7 @@ export function AiQuotasTab() {
           </div>
           <div className="space-y-1.5 max-h-64 overflow-y-auto">
             {recentEvents.slice(0, 40).map((ev, i) => (
-              <div key={ev.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36] text-sm">
+              <div key={ev.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm">
                 <div className="flex items-center gap-2 min-w-0">
                   <Badge tone={ev.status === 'error' || ev.error ? 'danger' : 'ok'}>{ev.provider || ev.type || 'API'}</Badge>
                   <span className="text-white truncate">{ev.operation || ev.model || ev.message || 'Request'}</span>

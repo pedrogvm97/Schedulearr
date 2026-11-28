@@ -513,7 +513,7 @@ export function AutomationTab({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
               <NumberField label="Interval (m)" value={sched.interval || 60} min={1} max={10080} onCommit={(v) => void updateSchedConfig({ interval: v })} />
               <div className="grid grid-cols-4 gap-1">
                 {[15, 30, 60, 120].map((m) => (
@@ -524,7 +524,7 @@ export function AutomationTab({
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
               <NumberField label="Batch" value={sched.batchSize || 10} min={1} max={500} onCommit={(v) => void updateSchedConfig({ batchSize: v })} />
               <div className="grid grid-cols-4 gap-1">
                 {[5, 10, 25, 50].map((b) => (
@@ -535,7 +535,7 @@ export function AutomationTab({
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
               <span className="text-sm font-medium text-[#aeb8c9]">Rotation</span>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <TextButton size="sm" active={sched.batchBehavior === 'repeat'} onClick={() => void updateSchedConfig({ batchBehavior: 'repeat' })}>Repeat</TextButton>
@@ -543,7 +543,7 @@ export function AutomationTab({
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
               <NumberField label="Attempts" value={sched.maxAttempts || 3} min={1} max={20} onCommit={(v) => void updateSchedConfig({ maxAttempts: v })} />
               <div className="grid grid-cols-4 gap-1">
                 {[1, 3, 5, 10].map((a) => (
@@ -641,7 +641,7 @@ export function AutomationTab({
         </div>
 
         {/* Bulk & Limit Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#232a36]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="neutral">{displayedList.length} / {combinedList.length}</Badge>
             <TextButton
@@ -691,7 +691,7 @@ export function AutomationTab({
             const profName = Object.values(profilesMap).find((m) => m[String(item.qualityProfileId)])?.[String(item.qualityProfileId)];
 
             return (
-              <div key={key} className="rounded-xl bg-[#0f1217] border border-[#232a36] overflow-hidden">
+              <div key={key} className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {rank !== null && (
@@ -761,9 +761,9 @@ export function AutomationTab({
                 </div>
 
                 {expanded && (
-                  <div className="px-3 pb-3 pt-2 border-t border-[#232a36] space-y-1.5 max-h-60 overflow-y-auto">
+                  <div className="px-3 pb-3 pt-2 border-t border-white/[0.07] space-y-1.5 max-h-60 overflow-y-auto">
                     {eps.map((ep) => (
-                      <div key={ep.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#13171e]">
+                      <div key={ep.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#11141a]">
                         <div className="flex items-center gap-2 min-w-0">
                           <Badge tone={ep.hasFile ? 'ok' : 'neutral'}>
                             S{String(ep.seasonNumber).padStart(2, '0')}E{String(ep.episodeNumber).padStart(2, '0')}
@@ -820,7 +820,7 @@ export function AutomationTab({
               { k: 'pausePixel', label: 'Pixel' },
               { k: 'pauseBatchSearch', label: 'Arr' },
             ].map((row) => (
-              <div key={row.k} className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+              <div key={row.k} className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                 <span className="text-base font-medium text-white">{row.label}</span>
                 <Switch
                   checked={Boolean(sgStatus.settings[row.k])}
@@ -829,7 +829,7 @@ export function AutomationTab({
                 />
               </div>
             ))}
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <Select
                 label="Grace (s)"
                 value={String(sgStatus.settings.gracePeriodSeconds || 30)}

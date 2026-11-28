@@ -36,7 +36,7 @@ export function AudiobookVoicePicker({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+      <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
         <div className="flex items-center gap-2.5">
           <span className="text-base font-semibold text-white">Voice</span>
           <Badge tone={enabled ? 'ok' : 'neutral'}>{enabled ? 'ON' : 'OFF'}</Badge>
@@ -84,7 +84,7 @@ export function AudiobookVoicePicker({
                     className={`p-3 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-40 ${
                       active
                         ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                        : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                        : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                     }`}
                   >
                     <div className="text-base font-semibold truncate">{st.label}</div>
@@ -113,7 +113,7 @@ export function AudiobookVoicePicker({
                     className={`p-3 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-40 ${
                       active
                         ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                        : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                        : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                     }`}
                   >
                     <div className="text-base font-semibold truncate">{p.name}</div>
@@ -128,9 +128,9 @@ export function AudiobookVoicePicker({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="text-sm font-semibold text-[#cbd4e1] tabular-nums">
-              1 + {combos.totalExtraIterations} ({Math.max(1, selectedStyles.length)} × {Math.max(1, selectedPersons.length)})
+              1 + {combos.totalExtraIterations} ({Math.max(1, selectedStyles.length)} Ã— {Math.max(1, selectedPersons.length)})
             </div>
             <div className="flex flex-wrap gap-1.5">
               {combos.combinations.slice(0, 4).map((c, idx) => (

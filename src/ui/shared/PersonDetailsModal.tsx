@@ -111,7 +111,7 @@ export function PersonDetailsModal({
               {person.birthday && (
                 <div className="text-sm text-[#aeb8c9]">
                   {person.birthday}
-                  {person.deathday ? ` – ${person.deathday}` : ''}
+                  {person.deathday ? ` â€“ ${person.deathday}` : ''}
                 </div>
               )}
               {person.place_of_birth && <div className="text-sm text-[#7f8ba0]">{person.place_of_birth}</div>}
@@ -120,7 +120,7 @@ export function PersonDetailsModal({
 
           <div className="lg:col-span-8 space-y-6">
             {person.biography && (
-              <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] text-base text-[#cbd4e1] leading-relaxed whitespace-pre-line max-h-60 overflow-y-auto">
+              <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] text-base text-[#cbd4e1] leading-relaxed whitespace-pre-line max-h-60 overflow-y-auto">
                 {person.biography}
               </div>
             )}
@@ -145,7 +145,7 @@ export function PersonDetailsModal({
                         poster: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : undefined,
                       });
                     }}
-                    className="text-left rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
+                    className="text-left rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
                   >
                     <MediaThumb
                       src={proxyImageUrl(`https://image.tmdb.org/t/p/w342${m.poster_path}`)}

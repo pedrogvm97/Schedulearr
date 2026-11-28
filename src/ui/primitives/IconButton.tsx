@@ -19,36 +19,35 @@ export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLBut
 }
 
 const VARIANT_CLS: Record<ButtonVariant, string> = {
-  default: 'bg-[#1b212b] border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-[#3c4960]',
-  primary: 'bg-[#14b8a6] border-[#14b8a6] text-[#071312] hover:bg-[#2dd4bf]',
-  active: 'bg-[#14b8a6]/18 border-[#14b8a6]/55 text-[#5eead4] hover:bg-[#14b8a6]/25',
-  danger: 'bg-[#ef4444]/14 border-[#ef4444]/40 text-[#fca5a5] hover:bg-[#ef4444]/24 hover:text-white',
-  warning: 'bg-[#f59e0b]/14 border-[#f59e0b]/40 text-[#fcd34d] hover:bg-[#f59e0b]/24 hover:text-white',
-  ghost: 'bg-transparent border-transparent text-[#aeb8c9] hover:bg-[#1b212b] hover:text-white',
+  default: 'bg-white/[0.04] border-transparent text-[#c8d2e2] hover:bg-white/[0.09] hover:text-white',
+  primary: 'bg-[#14b8a6] border-transparent text-[#061211] hover:bg-[#2dd4bf]',
+  active: 'bg-white/[0.09] border-transparent text-[#5eead4] hover:bg-white/[0.13]',
+  danger: 'bg-[#ef4444]/12 border-transparent text-[#f87171] hover:bg-[#ef4444]/22 hover:text-white',
+  warning: 'bg-[#f59e0b]/12 border-transparent text-[#fbbf24] hover:bg-[#f59e0b]/22 hover:text-white',
+  ghost: 'bg-transparent border-transparent text-[#95a1b5] hover:bg-white/[0.07] hover:text-white',
 };
 
 const SIZE_CLS: Record<ButtonSize, string> = {
   sm: 'h-10 min-w-10 px-2.5 rounded-lg [&>svg]:w-5 [&>svg]:h-5',
-  md: 'h-11 min-w-11 px-3 rounded-xl [&>svg]:w-[22px] [&>svg]:h-[22px]',
+  md: 'h-11 min-w-11 px-3 rounded-lg [&>svg]:w-[22px] [&>svg]:h-[22px]',
   lg: 'h-12 min-w-12 px-3.5 rounded-xl [&>svg]:w-6 [&>svg]:h-6',
 };
 
 const BADGE_CLS = {
-  accent: 'bg-[#14b8a6] text-[#071312]',
+  accent: 'bg-[#14b8a6] text-[#061211]',
   warn: 'bg-[#f59e0b] text-[#140e02]',
   danger: 'bg-[#ef4444] text-white',
   info: 'bg-[#38bdf8] text-[#06141d]',
-  neutral: 'bg-[#2a3342] text-[#e5ebf3]',
+  neutral: 'bg-white/[0.12] text-[#e5ebf3]',
 };
 
 /**
  * Pure symbol action button (strictly no text labels beside icons).
- * Always requires a descriptive tooltip via `title`.
  */
 export function IconButton({
   icon,
   title,
-  variant = 'default',
+  variant = 'ghost',
   size = 'md',
   loading = false,
   badge,
@@ -68,7 +67,7 @@ export function IconButton({
       disabled={disabled || loading}
       className={cn(
         'relative inline-flex items-center justify-center gap-1.5 border font-medium transition-colors cursor-pointer select-none shrink-0',
-        'disabled:opacity-40 disabled:pointer-events-none',
+        'disabled:opacity-35 disabled:pointer-events-none',
         VARIANT_CLS[resolvedVariant],
         SIZE_CLS[size],
         className
@@ -79,7 +78,7 @@ export function IconButton({
       {badge !== undefined && badge !== null && badge !== '' && (
         <span
           className={cn(
-            'min-w-[22px] h-[22px] px-1.5 rounded-md text-xs font-semibold tabular-nums inline-flex items-center justify-center leading-none',
+            'min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold tabular-nums inline-flex items-center justify-center leading-none',
             BADGE_CLS[badgeTone]
           )}
         >
@@ -97,7 +96,7 @@ export interface TextButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 /**
- * Plain-word / numeric button (used ONLY when no icon is present, e.g. 1-word filters or numeric presets).
+ * Minimal plain-word / numeric button (used ONLY when no icon is present).
  */
 export function TextButton({
   variant = 'default',
@@ -109,13 +108,18 @@ export function TextButton({
   ...rest
 }: TextButtonProps) {
   const resolvedVariant: ButtonVariant = active ? 'active' : variant;
-  const pad = size === 'sm' ? 'h-10 px-3.5 text-sm rounded-lg' : size === 'lg' ? 'h-12 px-5 text-base rounded-xl' : 'h-11 px-4 text-sm sm:text-base rounded-xl';
+  const pad =
+    size === 'sm'
+      ? 'h-9 px-3 text-sm rounded-lg'
+      : size === 'lg'
+        ? 'h-12 px-5 text-base rounded-xl'
+        : 'h-10 px-3.5 text-sm sm:text-base rounded-lg';
   return (
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center border font-semibold transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap',
-        'disabled:opacity-40 disabled:pointer-events-none',
+        'inline-flex items-center justify-center border font-medium transition-colors cursor-pointer select-none shrink-0 whitespace-nowrap',
+        'disabled:opacity-35 disabled:pointer-events-none',
         VARIANT_CLS[resolvedVariant],
         pad,
         className

@@ -160,7 +160,7 @@ export function AudiobookExportDialog({
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
           <span className="text-base font-medium text-white">Audio</span>
           <div className="flex items-center gap-2">
             {includeAudio && (
@@ -177,7 +177,7 @@ export function AudiobookExportDialog({
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
           <span className="text-base font-medium text-white">Metadata</span>
           <Switch checked={includeMetadata} onChange={setIncludeMetadata} title="Include metadata & storyboard" />
         </div>
@@ -473,7 +473,7 @@ export function AudiobookArtbookDialog({
         ].map((row) => (
           <div
             key={row.label}
-            className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+            className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
           >
             <span className="text-base font-medium text-white">{row.label}</span>
             <Switch checked={row.val} onChange={row.set} title={`Include ${row.label}`} />
@@ -545,7 +545,7 @@ export function AudiobookLightboxDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#232a36] bg-[#0f1217] shrink-0">
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.07] bg-[#0d1016] shrink-0">
         <div className="min-w-0">
           <div className="text-base sm:text-lg font-semibold text-white truncate">{item.title}</div>
           <div className="text-sm text-[#aeb8c9] tabular-nums">
@@ -563,7 +563,7 @@ export function AudiobookLightboxDialog({
             href={item.url}
             download
             title="Download image"
-            className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:text-white"
+            className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:text-white"
           >
             <Download className="w-5 h-5" />
           </a>
@@ -592,7 +592,7 @@ export function AudiobookLightboxDialog({
         </div>
 
         {showInfo && (
-          <aside className="w-full lg:w-[360px] border-t lg:border-t-0 lg:border-l border-[#232a36] bg-[#13171e] p-4 space-y-4 overflow-y-auto shrink-0 max-h-[38dvh] lg:max-h-none">
+          <aside className="w-full lg:w-[360px] border-t lg:border-t-0 lg:border-l border-white/[0.07] bg-[#11141a] p-4 space-y-4 overflow-y-auto shrink-0 max-h-[38dvh] lg:max-h-none">
             {(item.startSec !== undefined || item.endSec !== undefined) && (
               <Badge tone="accent">
                 {formatClock(item.startSec)} – {formatClock(item.endSec)}
@@ -607,7 +607,7 @@ export function AudiobookLightboxDialog({
               </div>
             )}
             {item.prompt && (
-              <div className="space-y-2 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+              <div className="space-y-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-[#aeb8c9]">Prompt</span>
                   <IconButton
@@ -796,7 +796,7 @@ export function AudiobookTranscriptDialog({
               remaining -= slice.length;
               return (
                 <div key={c.index} className="space-y-2">
-                  <div className="sticky top-0 z-10 py-1.5 px-3 rounded-lg bg-[#0f1217] border border-[#232a36] text-sm font-semibold text-[#14b8a6]">
+                  <div className="sticky top-0 z-10 py-1.5 px-3 rounded-lg bg-[#0d1016] border border-white/[0.07] text-sm font-semibold text-[#14b8a6]">
                     {c.title}
                   </div>
                   {slice.length === 0 ? (
@@ -949,7 +949,7 @@ export function AuthorDetailsDialog({
             src={authorData?.photoUrl}
             alt={authorName || ''}
             fallback={<User />}
-            className="w-20 h-20 rounded-full shrink-0 border border-[#2b3444]"
+            className="w-20 h-20 rounded-full shrink-0 border border-white/[0.1]"
           />
           <div className="min-w-0 space-y-1.5">
             <div className="text-xl font-semibold text-white truncate">{authorName}</div>
@@ -964,7 +964,7 @@ export function AuthorDetailsDialog({
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-3">
+        <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
           {loading ? (
             <div className="text-sm text-[#7f8ba0]">Loading...</div>
           ) : editing ? (
@@ -973,7 +973,7 @@ export function AuthorDetailsDialog({
                 rows={5}
                 value={bioDraft}
                 onChange={(e) => setBioDraft(e.target.value)}
-                className="w-full p-3 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-white focus:border-[#14b8a6] focus:outline-none"
+                className="w-full p-3 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-white focus:border-[#14b8a6] focus:outline-none"
               />
               <div className="flex justify-end gap-2">
                 <IconButton
@@ -1003,7 +1003,7 @@ export function AuthorDetailsDialog({
                 onSelectBook(book);
                 onClose();
               }}
-              className="group text-left rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
+              className="group text-left rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
             >
               <MediaThumb
                 src={book.coverUrl || book.posterUrl}

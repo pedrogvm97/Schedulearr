@@ -71,14 +71,14 @@ export function Modal({
     >
       <div
         className={cn(
-          'w-full bg-[#13171e] border border-[#2a3342] shadow-2xl flex flex-col overflow-hidden',
+          'w-full bg-[#11141a] border border-[#2a3342] shadow-2xl flex flex-col overflow-hidden',
           'rounded-t-2xl sm:rounded-2xl max-h-[92dvh]',
           MODAL_SIZES[size],
           className
         )}
       >
         {(title || headerLeft || headerRight) && (
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#232a36] bg-[#0f1217] shrink-0">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/[0.07] bg-[#0d1016] shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               {headerLeft}
               {title && (
@@ -107,7 +107,7 @@ export function Modal({
         </div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-4 sm:px-6 py-3.5 border-t border-[#232a36] bg-[#0f1217] shrink-0">
+          <div className="flex items-center justify-end gap-3 px-4 sm:px-6 py-3.5 border-t border-white/[0.07] bg-[#0d1016] shrink-0">
             {footer}
           </div>
         )}
@@ -230,7 +230,7 @@ export function PasswordDialog({
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password"
             autoFocus
-            className="w-full h-12 px-4 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-white placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+            className="w-full h-12 px-4 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-white placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
           />
           <IconButton
             icon={visible ? <EyeOff /> : <Eye />}

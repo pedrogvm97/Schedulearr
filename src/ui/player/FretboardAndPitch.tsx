@@ -54,7 +54,7 @@ export function FretboardDiagram({
     const [strIdx, fret] = BASS_ROOT_FRET[root] || [1, 3];
     const strings = ['E', 'A', 'D', 'G'];
     return (
-      <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] inline-flex flex-col items-center gap-2">
+      <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] inline-flex flex-col items-center gap-2">
         <div className="text-lg font-semibold text-[#14b8a6]">{chord || '—'}</div>
         <svg width="160" height="120" viewBox="0 0 160 120">
           {[0, 1, 2, 3, 4].map((f) => (
@@ -85,7 +85,7 @@ export function FretboardDiagram({
   const strings = ['E', 'A', 'D', 'G', 'B', 'e'];
 
   return (
-    <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] inline-flex flex-col items-center gap-2">
+    <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] inline-flex flex-col items-center gap-2">
       <div className="text-lg font-semibold text-[#14b8a6]">{chord || '—'}</div>
       <svg width="180" height="130" viewBox="0 0 180 130">
         {startFret > 1 && (
@@ -195,7 +195,7 @@ export function SingPitchHero({
   const pitchPct = detectedHz ? Math.max(5, Math.min(95, ((Math.log2(detectedHz / 110) / 3) * 100))) : 50;
 
   return (
-    <div className="space-y-4 p-4 rounded-2xl bg-[#0f1217] border border-[#232a36]">
+    <div className="space-y-4 p-4 rounded-2xl bg-[#0d1016] border border-white/[0.07]">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Badge tone={micActive ? 'ok' : 'neutral'}>{micActive ? 'LIVE' : 'MIC'}</Badge>
@@ -212,7 +212,7 @@ export function SingPitchHero({
       </div>
 
       {/* Pitch highway */}
-      <div className="relative h-32 rounded-xl bg-[#0b0d10] border border-[#232a36] overflow-hidden">
+      <div className="relative h-32 rounded-xl bg-[#0b0d10] border border-white/[0.07] overflow-hidden">
         {[20, 40, 60, 80].map((y) => (
           <div key={y} className="absolute left-0 right-0 border-t border-[#1b212b]" style={{ top: `${y}%` }} />
         ))}

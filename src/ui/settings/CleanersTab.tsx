@@ -363,7 +363,7 @@ export function CleanersTab({
             </div>
 
             {diskInfo && (
-              <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
+              <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
                 <div className="flex justify-between text-sm tabular-nums">
                   <span className="text-[#aeb8c9]">{formatBytes(diskInfo.usedBytes || diskInfo.used)} / {formatBytes(diskInfo.totalBytes || diskInfo.total)}</span>
                   <span className="font-semibold text-white">{Math.round(diskInfo.usedPercent || diskInfo.percent || 0)}%</span>
@@ -452,7 +452,7 @@ export function CleanersTab({
             </div>
 
             {mediaArrInstances.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[#232a36]">
+              <div className="space-y-2 pt-2 border-t border-white/[0.07]">
                 <span className="text-sm font-semibold text-[#aeb8c9]">Protected</span>
                 <div className="flex flex-wrap gap-1.5">
                   {mediaArrInstances.map((inst) => {
@@ -489,7 +489,7 @@ export function CleanersTab({
                     void onUpdateSetting('library_storage_limits', JSON.stringify(next));
                   };
                   return (
-                    <div key={lib.id} className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-3">
+                    <div key={lib.id} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-base font-semibold text-white truncate">{lib.name}</span>
                         <div className="flex items-center gap-1.5">
@@ -529,7 +529,7 @@ export function CleanersTab({
             </div>
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
               {candidates.slice(0, candidatesLimit).map((c, idx) => (
-                <div key={c.key || idx} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                <div key={c.key || idx} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="neutral">#{idx + 1}</Badge>
@@ -603,11 +603,11 @@ export function CleanersTab({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <span className="text-base text-white">Delete Files</span>
               <Switch checked={allSettings.qbit_cleanup_delete_files !== 'false'} onChange={(v) => void onUpdateSetting('qbit_cleanup_delete_files', v)} title="Delete torrent files from disk" />
             </div>
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <span className="text-base text-white">Blacklist</span>
               <Switch checked={allSettings.qbit_cleanup_blacklist !== 'false'} onChange={(v) => void onUpdateSetting('qbit_cleanup_blacklist', v)} title="Blacklist removed release" />
             </div>
@@ -618,7 +618,7 @@ export function CleanersTab({
               max={1440}
               onCommit={(v) => void onUpdateSetting('qbit_cleanup_interval_min', v)}
             />
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-[#aeb8c9]">Stagnation</span>
                 <Switch checked={allSettings.qbit_cleanup_stagnation_enabled !== 'false'} onChange={(v) => void onUpdateSetting('qbit_cleanup_stagnation_enabled', v)} title="Enable stagnation timeout" />
@@ -631,7 +631,7 @@ export function CleanersTab({
                 onCommit={(v) => void onUpdateSetting('qbit_cleanup_stagnation_min', v)}
               />
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-[#aeb8c9]">Max Size</span>
                 <Switch checked={allSettings.qbit_cleanup_max_size_enabled === 'true'} onChange={(v) => void onUpdateSetting('qbit_cleanup_max_size_enabled', v)} title="Enable max release size guard" />
@@ -684,19 +684,19 @@ export function CleanersTab({
             {nvmeData && (
               <>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Used</div>
                     <div className="text-2xl font-semibold tabular-nums text-white">{Math.round(nvmeData.usedPercent || 0)}%</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Occupied</div>
                     <div className="text-2xl font-semibold tabular-nums text-white">{formatBytes(nvmeData.usedBytes)}</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Free</div>
                     <div className="text-2xl font-semibold tabular-nums text-[#22c55e]">{formatBytes(nvmeData.freeBytes)}</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Limit</div>
                     <div className="text-2xl font-semibold tabular-nums text-[#14b8a6]">{nvmeThreshold}%</div>
                   </div>
@@ -762,7 +762,7 @@ export function CleanersTab({
                 const ruleKey = cat.ruleKey || cat.key;
                 const enabled = Boolean(nvmeRules[ruleKey]);
                 return (
-                  <div key={cat.key || cat.id} className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+                  <div key={cat.key || cat.id} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-base font-semibold text-white truncate">{cat.label || cat.name || cat.key}</span>
                       <div className="flex items-center gap-1.5">
@@ -904,7 +904,7 @@ export function CleanersTab({
           {Array.isArray(dbStats?.tables) && dbStats.tables.length > 0 && (
             <div className="space-y-1.5 max-h-72 overflow-y-auto">
               {dbStats.tables.map((t: any) => (
-                <div key={t.name} className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0f1217] border border-[#232a36] text-sm">
+                <div key={t.name} className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm">
                   <span className="font-mono text-white">{t.name}</span>
                   <Badge tone="neutral">{Number(t.count ?? t.rows ?? 0).toLocaleString()}</Badge>
                 </div>
@@ -937,7 +937,7 @@ export function CleanersTab({
 
           {vdisk && (
             <>
-              <div className="space-y-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+              <div className="space-y-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                 <div className="flex justify-between text-sm tabular-nums">
                   <span className="text-[#aeb8c9]">{formatBytes(vdisk.usedBytes)} / {formatBytes(vdisk.totalBytes)}</span>
                   <span className="text-white font-semibold">{formatBytes(vdisk.freeBytes)} free</span>
@@ -951,7 +951,7 @@ export function CleanersTab({
                   { label: 'Cache', bytes: vdisk.buildCacheReclaimableBytes ?? vdisk.buildCacheSizeBytes, action: 'build_cache' as const },
                   { label: 'Layers', bytes: vdisk.volumesReclaimableBytes, action: 'dangling' as const },
                 ].map((box) => (
-                  <div key={box.label} className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div key={box.label} className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div>
                       <div className="text-sm text-[#aeb8c9]">{box.label}</div>
                       <div className="text-lg font-semibold tabular-nums text-white">{formatBytes(box.bytes)}</div>
@@ -963,7 +963,7 @@ export function CleanersTab({
             </>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#232a36]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.07]">
             <div className="flex items-center gap-3">
               <Switch checked={vdiskAuto} onChange={(v) => void saveVdiskSettings(v, vdiskThresh)} title="Enable automatic Docker VDisk pruning" />
               <span className="text-base text-white">Auto-Prune</span>

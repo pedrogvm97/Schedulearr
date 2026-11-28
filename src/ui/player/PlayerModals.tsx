@@ -187,7 +187,7 @@ export function PlayerArtistModal({
               {filteredAlbums.map((alb) => (
                 <div
                   key={alb.name}
-                  className="rounded-xl bg-[#0f1217] border border-[#232a36] overflow-hidden flex flex-col"
+                  className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden flex flex-col"
                 >
                   <button
                     type="button"
@@ -212,7 +212,7 @@ export function PlayerArtistModal({
           ) : (
             <div className="space-y-1.5">
               {filteredSongs.map((s, idx) => (
-                <div key={s.id || idx} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                <div key={s.id || idx} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <button
                     type="button"
                     onClick={() => onPlayTrack(s, filteredSongs, idx)}
@@ -337,7 +337,7 @@ export function PlayerAlbumModal({
 
           <div className="space-y-1.5">
             {tracks.map((t, i) => (
-              <div key={t.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+              <div key={t.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                 <button
                   type="button"
                   onClick={() => onPlayTrack(t, tracks, i)}
@@ -450,7 +450,7 @@ export function PlayerFixMatchModal({
                   });
                   onClose();
                 }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6] text-left cursor-pointer"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6] text-left cursor-pointer"
               >
                 <MediaThumb src={m.posterUrl || m.coverUrl} alt={m.title || ''} fallback={<Disc />} className="w-11 h-11 rounded-lg shrink-0" />
                 <div className="min-w-0 flex-1">
@@ -462,7 +462,7 @@ export function PlayerFixMatchModal({
           </div>
         )}
 
-        <div className="space-y-3 pt-2 border-t border-[#232a36]">
+        <div className="space-y-3 pt-2 border-t border-white/[0.07]">
           <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
           <TextField label="Artist" value={artist} onChange={(e) => setArtist(e.target.value)} />
           <TextField label="Album" value={album} onChange={(e) => setAlbum(e.target.value)} />
@@ -556,7 +556,7 @@ export function PlayerLyricsEditorModal({
             </div>
             <div className="space-y-2 max-h-80 overflow-y-auto">
               {matches.map((m, i) => (
-                <div key={i} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                <div key={i} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <div className="min-w-0">
                     <div className="text-base font-semibold text-white truncate">{m.trackName || m.title}</div>
                     <div className="text-sm text-[#7f8ba0] truncate">{m.artistName || m.artist}</div>
@@ -581,7 +581,7 @@ export function PlayerLyricsEditorModal({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="[00:12.00] ..."
-            className="w-full p-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-sm font-mono text-white focus:border-[#14b8a6] focus:outline-none"
+            className="w-full p-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-sm font-mono text-white focus:border-[#14b8a6] focus:outline-none"
           />
         )}
       </div>
@@ -634,7 +634,7 @@ export function PlayerCastModal({
   return (
     <Modal open={open} onClose={onClose} title="Output" size="md" zIndexClass="z-[370]">
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 rounded-xl bg-[#0f1217] border border-[#232a36]">
+        <div className="flex items-center justify-between p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]">
           <div className="flex items-center gap-3 min-w-0">
             <Cast className="w-6 h-6 text-[#14b8a6] shrink-0" />
             <div className="min-w-0">
@@ -658,7 +658,7 @@ export function PlayerCastModal({
                 className={`w-full flex items-center justify-between p-3 rounded-xl border text-left cursor-pointer ${
                   activeSink === d.deviceId
                     ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                    : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1]'
+                    : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1]'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -789,26 +789,26 @@ export function PlayerNerdLogsModal({
     >
       <div className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="text-sm text-[#7f8ba0]">ReadyState</div>
             <div className="text-lg font-mono font-semibold text-white">{el?.readyState ?? 0}</div>
           </div>
-          <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="text-sm text-[#7f8ba0]">Network</div>
             <div className="text-lg font-mono font-semibold text-white">{el?.networkState ?? 0}</div>
           </div>
-          <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="text-sm text-[#7f8ba0]">Rate</div>
             <div className="text-lg font-mono font-semibold text-white">{el?.playbackRate?.toFixed(2) ?? '1.00'}x</div>
           </div>
-          <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="text-sm text-[#7f8ba0]">Format</div>
             <div className="text-lg font-mono font-semibold text-white truncate">{playingAudio?.extension || 'stream'}</div>
           </div>
         </div>
 
         {el?.currentSrc && (
-          <div className="p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#aeb8c9] break-all">
+          <div className="p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#aeb8c9] break-all">
             {el.currentSrc}
           </div>
         )}
@@ -829,7 +829,7 @@ export function PlayerNerdLogsModal({
 
         <div className="space-y-1.5 max-h-80 overflow-y-auto font-mono text-sm">
           {filtered.map((l) => (
-            <div key={l.id} className="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#0f1217] border border-[#232a36]">
+            <div key={l.id} className="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#0d1016] border border-white/[0.07]">
               <span className="text-[#7f8ba0] shrink-0">{l.time}</span>
               <Badge tone={l.level === 'error' ? 'danger' : l.level === 'warn' ? 'warn' : l.level === 'success' ? 'ok' : 'neutral'}>
                 {l.level}

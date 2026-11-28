@@ -37,6 +37,8 @@ import {
   ConfirmDialog,
   MediaThumb,
   EmptyState,
+  Popover,
+  MenuSection,
 } from '@/ui/primitives';
 import { MediaDetailsModal, LibraryExplorerModal, UserActivityModal } from '@/ui/shared';
 import { formatClock, formatHoursFromMs, proxyImageUrl, safeDate } from '@/ui/utils/format';
@@ -304,38 +306,60 @@ export function StreamsAnalyticsTab() {
 
   const sessions: any[] = sessionsData?.sessions || [];
 
+  const activeRangeLabel = RANGES.find((r) => r.days === rangeDays)?.label || '7d';
+
   return (
-    <div className="space-y-5">
-      {/* Range & Refresh Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {RANGES.map((r) => (
-            <TextButton key={r.days} size="sm" active={rangeDays === r.days} onClick={() => setRangeDays(r.days)}>
-              {r.label}
-            </TextButton>
+    <div className="space-y-6">
+      {/* Minimal Single Control Strip + Flat Hairline KPI Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-6 sm:divide-x sm:divide-white/[0.07] flex-1">
+          {[
+            { label: 'Shows', value: kpis.shows },
+            { label: 'Movies', value: kpis.movies },
+            { label: 'Songs', value: kpis.songs },
+            { label: 'Hours', value: formatHoursFromMs(kpis.totalMs) },
+            { label: 'Data', value: `${kpis.totalGb.toFixed(1)} GB` },
+            { label: 'Users', value: kpis.users.length },
+          ].map((k) => (
+            <div key={k.label} className="sm:pl-5 first:pl-0">
+              <div className="text-xs text-[#657185]">{k.label}</div>
+              <div className="text-2xl font-semibold tabular-nums text-[#f2f4f8] mt-0.5">{k.value}</div>
+            </div>
           ))}
         </div>
-        <IconButton icon={<RefreshCw />} title="Refresh analytics" loading={loading} onClick={() => void fetchAll()} />
-      </div>
 
-      {/* 6 Overview KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { label: 'Shows', value: kpis.shows, icon: <Tv className="w-5 h-5 text-[#38bdf8]" /> },
-          { label: 'Movies', value: kpis.movies, icon: <Film className="w-5 h-5 text-[#14b8a6]" /> },
-          { label: 'Songs', value: kpis.songs, icon: <Music className="w-5 h-5 text-[#f59e0b]" /> },
-          { label: 'Hours', value: formatHoursFromMs(kpis.totalMs), icon: <Clock className="w-5 h-5 text-[#a78bfa]" /> },
-          { label: 'Data', value: `${kpis.totalGb.toFixed(1)} GB`, icon: <HardDrive className="w-5 h-5 text-[#22c55e]" /> },
-          { label: 'Users', value: kpis.users.length, icon: <Users className="w-5 h-5 text-[#ec4899]" /> },
-        ].map((k) => (
-          <Card key={k.label} padding="sm" className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-[#aeb8c9]">{k.label}</span>
-              {k.icon}
-            </div>
-            <div className="text-2xl font-semibold tabular-nums text-white">{k.value}</div>
-          </Card>
-        ))}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Popover
+            align="right"
+            widthClass="w-52"
+            trigger={({ toggle }) => (
+              <TextButton size="sm" onClick={toggle} title="Change time range">
+                {activeRangeLabel}
+              </TextButton>
+            )}
+          >
+            {({ close }) => (
+              <MenuSection label="Range">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {RANGES.map((r) => (
+                    <TextButton
+                      key={r.days}
+                      size="sm"
+                      active={rangeDays === r.days}
+                      onClick={() => {
+                        setRangeDays(r.days);
+                        close();
+                      }}
+                    >
+                      {r.label}
+                    </TextButton>
+                  ))}
+                </div>
+              </MenuSection>
+            )}
+          </Popover>
+          <IconButton icon={<RefreshCw />} title="Refresh analytics" size="sm" loading={loading} onClick={() => void fetchAll()} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -369,7 +393,7 @@ export function StreamsAnalyticsTab() {
                 {sessions.map((s: any) => {
                   const pct = s.durationMs > 0 ? Math.round((s.viewOffsetMs / s.durationMs) * 100) : 0;
                   return (
-                    <div key={s.id} className="flex flex-col sm:flex-row gap-3.5 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                    <div key={s.id} className="flex flex-col sm:flex-row gap-3.5 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                       <MediaThumb
                         src={proxyImageUrl(s.posterUrl || s.thumb)}
                         alt={s.title}
@@ -445,7 +469,7 @@ export function StreamsAnalyticsTab() {
                     key={u.name}
                     type="button"
                     onClick={() => setSelectedUser({ name: u.name, thumb: u.thumb, color: col })}
-                    className="w-full grid grid-cols-2 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#343f52] text-left cursor-pointer"
+                    className="w-full grid grid-cols-2 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-white/[0.15] text-left cursor-pointer"
                   >
                     <div className="col-span-2 sm:col-span-4 flex items-center gap-2.5 min-w-0">
                       <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: col }} />
@@ -484,7 +508,7 @@ export function StreamsAnalyticsTab() {
                       key={h.id || i}
                       type="button"
                       onClick={() => setSelectedMedia({ ...h, title: h.seriesTitle || h.title, type: h.mediaType === 'movie' ? 'movie' : 'series' })}
-                      className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#343f52] text-left cursor-pointer"
+                      className="w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-white/[0.15] text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <MediaThumb
@@ -525,10 +549,10 @@ export function StreamsAnalyticsTab() {
               {topUsers.map((u, idx) => {
                 const col = deterministicColor(u.name, userColors);
                 return (
-                  <div key={u.name} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div key={u.name} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <label title="Change user chart color" className="relative cursor-pointer shrink-0">
-                        <span className="block w-8 h-8 rounded-full border-2 border-[#2b3444]" style={{ backgroundColor: col }} />
+                        <span className="block w-8 h-8 rounded-full border-2 border-white/[0.1]" style={{ backgroundColor: col }} />
                         <input
                           type="color"
                           value={col}
@@ -560,7 +584,7 @@ export function StreamsAnalyticsTab() {
                   key={m.title}
                   type="button"
                   onClick={() => setSelectedMedia({ ...m.item, title: m.title, type: m.type === 'movie' ? 'movie' : 'series' })}
-                  className="text-left rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden cursor-pointer"
+                  className="text-left rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden cursor-pointer"
                 >
                   <MediaThumb src={proxyImageUrl(m.poster)} alt={m.title} fallback={<Film />} className="w-full aspect-[2/3]" />
                   <div className="p-2.5">
@@ -582,7 +606,7 @@ export function StreamsAnalyticsTab() {
                     key={`${lib.instanceId || ''}-${lib.id}`}
                     type="button"
                     onClick={() => setSelectedLib(lib)}
-                    className="w-full flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 text-left cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {libIcon(lib.type)}

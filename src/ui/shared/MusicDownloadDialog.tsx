@@ -260,7 +260,7 @@ export function MusicDownloadDialog({
       }
     >
       <div className="space-y-5">
-        <div className="flex items-center gap-4 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+        <div className="flex items-center gap-4 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
           <MediaThumb
             src={primary?.posterUrl}
             alt={displayTitle}
@@ -310,7 +310,7 @@ export function MusicDownloadDialog({
               className={`w-full flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-colors ${
                 selectedDests.includes('device')
                   ? 'bg-[#14b8a6]/15 border-[#14b8a6]/50 text-white'
-                  : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1]'
+                  : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1]'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -332,7 +332,7 @@ export function MusicDownloadDialog({
                   className={`w-full flex items-center justify-between p-3.5 rounded-xl border transition-colors ${
                     checked
                       ? 'bg-[#14b8a6]/15 border-[#14b8a6]/50 text-white'
-                      : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1]'
+                      : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1]'
                   } ${isAlreadyOnServer ? 'opacity-70 cursor-default' : 'cursor-pointer'}`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -363,7 +363,7 @@ export function MusicDownloadDialog({
         )}
 
         {busy && (
-          <div className="space-y-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="space-y-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="flex items-center justify-between text-sm text-[#aeb8c9]">
               <span className="truncate">{statusLabel}</span>
               <span className="tabular-nums font-semibold text-white">{progress}%</span>

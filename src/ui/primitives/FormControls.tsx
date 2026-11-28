@@ -24,18 +24,16 @@ export function Switch({ checked, onChange, title, disabled = false, className }
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer',
-        'disabled:opacity-40 disabled:pointer-events-none',
-        checked
-          ? 'bg-[#14b8a6] border-[#14b8a6]'
-          : 'bg-[#1b212b] border-[#343f52]',
+        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer',
+        'disabled:opacity-35 disabled:pointer-events-none',
+        checked ? 'bg-[#14b8a6]' : 'bg-white/[0.12]',
         className
       )}
     >
       <span
         className={cn(
-          'inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform',
-          checked ? 'translate-x-7' : 'translate-x-1'
+          'inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+          checked ? 'translate-x-6' : 'translate-x-1'
         )}
       />
     </button>
@@ -69,7 +67,7 @@ export function Select({
 }: SelectProps) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <span className="text-sm font-medium text-[#aeb8c9]">{label}</span>}
+      {label && <span className="text-sm font-medium text-[#8794a8]">{label}</span>}
       <div className="relative">
         <select
           value={value}
@@ -78,18 +76,18 @@ export function Select({
           title={title || label}
           aria-label={title || label}
           className={cn(
-            'w-full h-11 pl-3.5 pr-10 rounded-xl bg-[#1b212b] border border-[#2b3444] text-base text-[#f4f6f9] font-medium',
-            'appearance-none cursor-pointer transition-colors hover:border-[#3c4960] focus:border-[#14b8a6] focus:outline-none',
-            'disabled:opacity-40 disabled:pointer-events-none'
+            'w-full h-10 pl-3 pr-9 rounded-lg bg-white/[0.05] border border-white/[0.09] text-sm sm:text-base text-[#f2f4f8] font-medium',
+            'appearance-none cursor-pointer transition-colors hover:bg-white/[0.08] focus:border-[#14b8a6] focus:outline-none',
+            'disabled:opacity-35 disabled:pointer-events-none'
           )}
         >
           {options.map((o) => (
-            <option key={o.value} value={o.value} disabled={o.disabled} className="bg-[#13171e] text-[#f4f6f9]">
+            <option key={o.value} value={o.value} disabled={o.disabled} className="bg-[#11141a] text-[#f2f4f8]">
               {o.label}
             </option>
           ))}
         </select>
-        <ChevronDown className="w-5 h-5 text-[#aeb8c9] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+        <ChevronDown className="w-4 h-4 text-[#8794a8] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
       </div>
     </div>
   );
@@ -124,9 +122,7 @@ export function NumberField({
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
-    if (!focused) {
-      setDraft(String(value));
-    }
+    if (!focused) setDraft(String(value));
   }, [value, focused]);
 
   const commit = () => {
@@ -144,7 +140,7 @@ export function NumberField({
 
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <span className="text-sm font-medium text-[#aeb8c9]">{label}</span>}
+      {label && <span className="text-sm font-medium text-[#8794a8]">{label}</span>}
       <div className="relative flex items-center">
         <input
           type="number"
@@ -163,20 +159,16 @@ export function NumberField({
             commit();
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              (e.target as HTMLInputElement).blur();
-            }
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
           }}
           className={cn(
-            'w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base font-semibold tabular-nums text-[#f4f6f9]',
-            'focus:border-[#14b8a6] focus:outline-none disabled:opacity-40',
-            suffix ? 'pr-12' : ''
+            'w-full h-10 px-3 rounded-lg bg-white/[0.04] border border-white/[0.09] text-base font-medium tabular-nums text-[#f2f4f8]',
+            'focus:border-[#14b8a6] focus:outline-none disabled:opacity-35',
+            suffix ? 'pr-11' : ''
           )}
         />
         {suffix && (
-          <span className="absolute right-3.5 text-sm font-medium text-[#7f8ba0] pointer-events-none">
-            {suffix}
-          </span>
+          <span className="absolute right-3 text-sm text-[#657185] pointer-events-none">{suffix}</span>
         )}
       </div>
     </div>
@@ -190,9 +182,9 @@ export interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputEleme
 export function TextField({ label, className, ...rest }: TextFieldProps) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {label && <span className="text-sm font-medium text-[#aeb8c9]">{label}</span>}
+      {label && <span className="text-sm font-medium text-[#8794a8]">{label}</span>}
       <input
-        className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none disabled:opacity-40"
+        className="w-full h-10 px-3 rounded-lg bg-white/[0.04] border border-white/[0.09] text-base text-[#f2f4f8] placeholder:text-[#657185] focus:border-[#14b8a6] focus:outline-none disabled:opacity-35"
         {...rest}
       />
     </div>
@@ -217,8 +209,8 @@ export function SearchBar({
   onSubmit,
 }: SearchBarProps) {
   return (
-    <div className={cn('relative flex items-center', className)}>
-      <Search className="w-5 h-5 text-[#7f8ba0] absolute left-3.5 pointer-events-none" />
+    <div className={cn('relative flex items-center min-w-0', className)}>
+      <Search className="w-[18px] h-[18px] text-[#657185] absolute left-3 pointer-events-none" />
       <input
         type="text"
         value={value}
@@ -229,17 +221,17 @@ export function SearchBar({
         placeholder={placeholder}
         title={title}
         aria-label={title}
-        className="w-full h-11 pl-11 pr-11 rounded-xl bg-[#13171e] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+        className="w-full h-10 pl-9 pr-9 rounded-lg bg-white/[0.04] border border-white/[0.08] text-sm sm:text-base text-[#f2f4f8] placeholder:text-[#657185] focus:bg-white/[0.06] focus:border-[#14b8a6]/60 focus:outline-none transition-colors"
       />
       {value && (
-        <div className="absolute right-1">
+        <div className="absolute right-0.5">
           <IconButton
             icon={<X />}
             title="Clear"
             variant="ghost"
             size="sm"
             onClick={() => onChange('')}
-            className="h-9 min-w-9 px-2"
+            className="h-8 min-w-8 px-1.5"
           />
         </div>
       )}

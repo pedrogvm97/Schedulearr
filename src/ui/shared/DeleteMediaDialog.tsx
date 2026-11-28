@@ -61,7 +61,7 @@ export function DeleteMediaDialog({
       <div className="space-y-4">
         <div className="text-lg font-semibold text-white">{item.title}</div>
         {item.path && (
-          <div className="px-3 py-2 rounded-lg bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#aeb8c9] break-all">
+          <div className="px-3 py-2 rounded-lg bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#aeb8c9] break-all">
             {item.path}
           </div>
         )}
@@ -82,7 +82,7 @@ export function DeleteMediaDialog({
                   ? opt.id === 'wipe'
                     ? 'bg-[#ef4444]/16 border-[#ef4444]/60 text-white'
                     : 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                  : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                  : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
               }`}
             >
               <span className="shrink-0">{opt.icon}</span>

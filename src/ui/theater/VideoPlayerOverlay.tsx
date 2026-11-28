@@ -1126,7 +1126,7 @@ export function VideoPlayerOverlay({
         className={cn(
           'fixed z-[260] bg-[#0b0d10] select-none transition-all duration-200',
           isMinimized
-            ? 'bottom-20 sm:bottom-5 right-3 sm:right-5 w-[310px] sm:w-[400px] aspect-video rounded-2xl overflow-hidden border border-[#2b3444] shadow-2xl'
+            ? 'bottom-20 sm:bottom-5 right-3 sm:right-5 w-[310px] sm:w-[400px] aspect-video rounded-2xl overflow-hidden border border-white/[0.1] shadow-2xl'
             : 'inset-0 flex flex-col'
         )}
       >
@@ -1264,14 +1264,14 @@ export function VideoPlayerOverlay({
           {/* Buffering Spinner */}
           {isBuffering && !stalled && !playbackError && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-20">
-              <div className="w-14 h-14 rounded-full border-4 border-[#232a36] border-t-[#14b8a6] animate-spin" />
+              <div className="w-14 h-14 rounded-full border-4 border-white/[0.07] border-t-[#14b8a6] animate-spin" />
             </div>
           )}
 
           {/* 4.5s Stall Watchdog / Error Recovery Overlay */}
           {!isMinimized && (stalled || playbackError) && (
             <div className="absolute inset-0 z-30 bg-[#0b0d10]/85 backdrop-blur-md flex items-center justify-center p-4">
-              <div className="w-full max-w-lg rounded-2xl bg-[#13171e] border border-[#2b3444] p-6 space-y-5 shadow-2xl">
+              <div className="w-full max-w-lg rounded-2xl bg-[#11141a] border border-white/[0.1] p-6 space-y-5 shadow-2xl">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-12 h-12 rounded-xl bg-[#f59e0b]/15 border border-[#f59e0b]/40 flex items-center justify-center text-[#fcd34d] shrink-0">
@@ -1313,7 +1313,7 @@ export function VideoPlayerOverlay({
                   </TextButton>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#232a36]">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.07]">
                   <IconButton
                     icon={<RefreshCw />}
                     title="Retry current stream"
@@ -1490,7 +1490,7 @@ export function VideoPlayerOverlay({
 
               {/* Stream Mode & Quality Floating Menu */}
               {showModeMenu && (
-                <div className="absolute top-16 right-4 sm:right-6 z-35 w-72 rounded-2xl bg-[#13171e] border border-[#2b3444] p-4 space-y-4 shadow-2xl">
+                <div className="absolute top-16 right-4 sm:right-6 z-35 w-72 rounded-2xl bg-[#11141a] border border-white/[0.1] p-4 space-y-4 shadow-2xl">
                   <div className="flex items-center justify-between">
                     <span className="text-base font-semibold text-white">Stream</span>
                     <IconButton icon={<X />} title="Close menu" size="sm" variant="ghost" onClick={() => setShowModeMenu(false)} />
@@ -1520,7 +1520,7 @@ export function VideoPlayerOverlay({
                   </div>
 
                   {streamMode === 'universal' && (
-                    <div className="space-y-2 pt-2 border-t border-[#232a36]">
+                    <div className="space-y-2 pt-2 border-t border-white/[0.07]">
                       <span className="text-sm font-semibold text-[#aeb8c9]">Quality</span>
                       <div className="grid grid-cols-2 gap-1.5">
                         {(['auto', '1080p-high', '720p', '480p'] as VideoQualityPreset[]).map((q) => (
@@ -1541,8 +1541,8 @@ export function VideoPlayerOverlay({
 
               {/* Subtitles Right Drawer */}
               {showSubDrawer && (
-                <aside className="absolute top-16 bottom-24 right-3 sm:right-6 z-35 w-[calc(100vw-24px)] sm:w-96 rounded-2xl bg-[#13171e] border border-[#2b3444] flex flex-col overflow-hidden shadow-2xl">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#232a36] bg-[#0f1217]">
+                <aside className="absolute top-16 bottom-24 right-3 sm:right-6 z-35 w-[calc(100vw-24px)] sm:w-96 rounded-2xl bg-[#11141a] border border-white/[0.1] flex flex-col overflow-hidden shadow-2xl">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.07] bg-[#0d1016]">
                     <span className="text-base font-semibold text-white">Subtitles</span>
                     <div className="flex items-center gap-1.5">
                       <IconButton
@@ -1574,7 +1574,7 @@ export function VideoPlayerOverlay({
                           'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-base font-medium cursor-pointer transition-colors',
                           !activeSub
                             ? 'bg-[#14b8a6]/16 border-[#14b8a6]/50 text-[#5eead4]'
-                            : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                            : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                         )}
                       >
                         <span>Off</span>
@@ -1595,7 +1595,7 @@ export function VideoPlayerOverlay({
                               'w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-left cursor-pointer transition-colors',
                               selected
                                 ? 'bg-[#14b8a6]/16 border-[#14b8a6]/50 text-white'
-                                : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                                : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                             )}
                           >
                             <div className="min-w-0">
@@ -1610,7 +1610,7 @@ export function VideoPlayerOverlay({
 
                     {/* Working Subtitle Sync Offset */}
                     {activeSub && (
-                      <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+                      <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold text-[#aeb8c9]">Sync</span>
                           <Badge tone={subOffset === 0 ? 'neutral' : 'accent'}>
@@ -1638,7 +1638,7 @@ export function VideoPlayerOverlay({
                     )}
 
                     {/* Whisper Local CPU Auto-Transcribe */}
-                    <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-3">
+                    <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                       <span className="text-sm font-semibold text-[#aeb8c9] block">Whisper AI</span>
                       <div className="flex items-center gap-2">
                         <Select
@@ -1664,8 +1664,8 @@ export function VideoPlayerOverlay({
 
               {/* Episodes Right Drawer */}
               {showEpisodesDrawer && episodes && episodes.length > 0 && (
-                <aside className="absolute top-16 bottom-24 right-3 sm:right-6 z-35 w-[calc(100vw-24px)] sm:w-96 rounded-2xl bg-[#13171e] border border-[#2b3444] flex flex-col overflow-hidden shadow-2xl">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#232a36] bg-[#0f1217]">
+                <aside className="absolute top-16 bottom-24 right-3 sm:right-6 z-35 w-[calc(100vw-24px)] sm:w-96 rounded-2xl bg-[#11141a] border border-white/[0.1] flex flex-col overflow-hidden shadow-2xl">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.07] bg-[#0d1016]">
                     <span className="text-base font-semibold text-white">Episodes</span>
                     <IconButton
                       icon={<X />}
@@ -1694,7 +1694,7 @@ export function VideoPlayerOverlay({
                             'w-full flex items-center gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition-colors',
                             active
                               ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                              : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                              : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                           )}
                         >
                           <MediaThumb
@@ -1885,7 +1885,7 @@ export function VideoPlayerOverlay({
             {onlineSubs.map((sub) => (
               <div
                 key={sub.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
               >
                 <div className="min-w-0">
                   <div className="text-base font-semibold text-white truncate">{sub.title}</div>
@@ -1944,7 +1944,7 @@ export function VideoPlayerOverlay({
             <a
               href={`vlc://${vlcLinks.directAbs.replace(/^https?:\/\//, '')}`}
               title="Launch VLC protocol directly"
-              className="inline-flex items-center justify-center h-11 px-4 rounded-xl bg-[#1b212b] border border-[#2b3444] text-white font-semibold text-base hover:border-[#14b8a6] transition-colors"
+              className="inline-flex items-center justify-center h-11 px-4 rounded-xl bg-[#1b212b] border border-white/[0.1] text-white font-semibold text-base hover:border-[#14b8a6] transition-colors"
             >
               VLC
             </a>
@@ -1962,7 +1962,7 @@ export function VideoPlayerOverlay({
                 }}
               />
             </div>
-            <div className="p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#cbd4e1] break-all">
+            <div className="p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#cbd4e1] break-all">
               {vlcLinks.directAbs}
             </div>
           </div>
@@ -1979,7 +1979,7 @@ export function VideoPlayerOverlay({
                 }}
               />
             </div>
-            <div className="p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#cbd4e1] break-all">
+            <div className="p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#cbd4e1] break-all">
               {vlcLinks.transAbs}
             </div>
           </div>
@@ -2014,25 +2014,25 @@ export function VideoPlayerOverlay({
         <div className="space-y-5">
           {/* Live Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <div className="text-sm text-[#7f8ba0]">Resolution</div>
               <div className="text-base font-semibold text-white mt-1 tabular-nums">
                 {liveMetrics.resolution}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <div className="text-sm text-[#7f8ba0]">Buffer</div>
               <div className="text-base font-semibold text-[#14b8a6] mt-1 tabular-nums">
                 {liveMetrics.bufferedAhead.toFixed(1)}s
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <div className="text-sm text-[#7f8ba0]">Frames</div>
               <div className="text-base font-semibold text-white mt-1 tabular-nums">
                 {liveMetrics.droppedFrames} / {liveMetrics.totalFrames}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <div className="text-sm text-[#7f8ba0]">Mode</div>
               <div className="text-base font-semibold text-white mt-1">
                 {streamMode} ({videoQuality})
@@ -2042,7 +2042,7 @@ export function VideoPlayerOverlay({
 
           {/* Source File Probe */}
           {diagnostics?.original && (
-            <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <div className="text-sm text-[#7f8ba0]">Video</div>
                 <div className="text-sm font-semibold text-white">{diagnostics.original.videoCodec}</div>
@@ -2080,7 +2080,7 @@ export function VideoPlayerOverlay({
               {compatMatrix.map((c) => (
                 <div
                   key={c.label}
-                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <span className="text-sm font-medium text-[#e5ebf3]">{c.label}</span>
                   <Badge tone={c.tone}>{c.support}</Badge>
@@ -2092,7 +2092,7 @@ export function VideoPlayerOverlay({
           {/* Live Logs */}
           <div className="space-y-2">
             <span className="text-sm font-semibold text-[#aeb8c9]">Logs</span>
-            <div className="max-h-48 overflow-y-auto p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] font-mono text-sm space-y-1">
+            <div className="max-h-48 overflow-y-auto p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07] font-mono text-sm space-y-1">
               {nerdLogs.length === 0 ? (
                 <div className="text-[#7f8ba0]">—</div>
               ) : (

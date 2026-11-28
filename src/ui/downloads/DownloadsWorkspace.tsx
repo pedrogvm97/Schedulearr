@@ -2,14 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   Download,
-  HardDrive,
   Smartphone,
   Sliders,
-  Globe,
-  Users,
   Pause,
   Play,
   Trash2,
@@ -25,17 +22,17 @@ import {
 import { toast } from 'sonner';
 import {
   PageHeader,
-  IconTabs,
   IconButton,
   TextButton,
   Modal,
   ConfirmDialog,
   Switch,
-  Card,
   Badge,
   ProgressBar,
   EmptyState,
   MediaThumb,
+  Popover,
+  MenuSection,
 } from '@/ui/primitives';
 import { MediaDetailsModal } from '@/ui/shared';
 import { LocalDownloadsTab } from './LocalDownloadsTab';
@@ -51,7 +48,6 @@ type SortField = 'name' | 'size' | 'progress' | 'dlspeed';
 
 export function DownloadsWorkspace() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<DownloadsTab>('downloads');
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>('all');
@@ -85,13 +81,10 @@ export function DownloadsWorkspace() {
       setMediaFilter('devices');
     } else if (['downloads', 'local', 'devices', 'profiles', 'indexers', 'users'].includes(t)) {
       setActiveTab(t as DownloadsTab);
+    } else {
+      setActiveTab('downloads');
     }
   }, [searchParams]);
-
-  const switchTab = (next: DownloadsTab) => {
-    setActiveTab(next);
-    router.replace(next === 'downloads' ? '/downloads' : `/downloads?tab=${next}`, { scroll: false });
-  };
 
   useEffect(() => {
     fetch('/api/settings')
@@ -222,120 +215,149 @@ export function DownloadsWorkspace() {
   };
 
   const totalCount = torrents.length + musicJobs.length + deviceQueue.length;
+  const SUB_LABELS: Record<DownloadsTab, string> = {
+    downloads: 'Queue',
+    local: 'Local',
+    devices: 'Devices',
+    profiles: 'Profiles',
+    indexers: 'Indexers',
+    users: 'Users',
+  };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         title="Transfers"
-        tabs={
-          <IconTabs
-            activeId={activeTab}
-            onChange={(id) => switchTab(id as DownloadsTab)}
-            items={[
-              { id: 'downloads', icon: <Download />, title: 'Active transfers & queues', badge: totalCount || undefined },
-              { id: 'local', icon: <HardDrive />, title: 'Local downloads' },
-              { id: 'devices', icon: <Smartphone />, title: 'Connected devices', badge: deviceQueue.length || undefined },
-              { id: 'profiles', icon: <Sliders />, title: 'Quality profiles' },
-              { id: 'indexers', icon: <Globe />, title: 'Prowlarr indexers & quotas' },
-              { id: 'users', icon: <Users />, title: 'Plex users & library access' },
-            ]}
-          />
+        subtitle={SUB_LABELS[activeTab]}
+        actions={
+          activeTab === 'downloads' ? (
+            <div className="flex items-center gap-1.5">
+              {/* Filter & Sort Popover */}
+              <Popover
+                align="right"
+                widthClass="w-72"
+                trigger={({ open, toggle }) => (
+                  <IconButton
+                    icon={<Sliders />}
+                    title="Filter media type & sort"
+                    size="sm"
+                    active={open || mediaFilter !== 'all'}
+                    badge={mediaFilter !== 'all' ? 1 : undefined}
+                    badgeTone="accent"
+                    onClick={toggle}
+                  />
+                )}
+              >
+                <MenuSection label="Type">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <TextButton size="sm" active={mediaFilter === 'all'} onClick={() => setMediaFilter('all')}>All ({totalCount})</TextButton>
+                    <TextButton size="sm" active={mediaFilter === 'torrents'} onClick={() => setMediaFilter('torrents')}>Torrents ({torrents.length})</TextButton>
+                    <TextButton size="sm" active={mediaFilter === 'music'} onClick={() => setMediaFilter('music')}>Music ({musicJobs.length})</TextButton>
+                    <TextButton size="sm" active={mediaFilter === 'devices'} onClick={() => setMediaFilter('devices')}>Devices ({deviceQueue.length})</TextButton>
+                  </div>
+                </MenuSection>
+                <MenuSection label="Sort">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {([['progress', 'Progress'], ['name', 'Title'], ['size', 'Size'], ['dlspeed', 'Speed']] as Array<[SortField, string]>).map(([f, lbl]) => (
+                      <TextButton key={f} size="sm" active={sortField === f} onClick={() => toggleSort(f)}>
+                        {lbl}
+                      </TextButton>
+                    ))}
+                  </div>
+                </MenuSection>
+              </Popover>
+
+              {/* Cleaner Popover */}
+              <Popover
+                align="right"
+                widthClass="w-64"
+                trigger={({ open, toggle }) => (
+                  <IconButton icon={<Sparkles />} title="Downloads cleaner options" size="sm" active={open || qbitCleanupEnabled} onClick={toggle} />
+                )}
+              >
+                <MenuSection label="Cleaner">
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-sm text-[#cbd4e1]">Auto</span>
+                    <Switch
+                      checked={qbitCleanupEnabled}
+                      onChange={async (v) => {
+                        setQbitCleanupEnabled(v);
+                        await fetch('/api/settings', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ key: 'qbit_cleanup_enabled', value: String(v) }),
+                        });
+                      }}
+                      title="Toggle automated stalled torrent cleaner"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <TextButton size="sm" variant="warning" onClick={() => setConfirmCleanStalled(true)}>
+                      Clean
+                    </TextButton>
+                    <Link
+                      href="/settings?tab=cleaners&subTab=torrents"
+                      title="Configure cleaner rules"
+                      className="inline-flex items-center justify-center h-9 w-9 rounded-lg text-[#95a1b5] hover:bg-white/[0.07] hover:text-white"
+                    >
+                      <Settings className="w-5 h-5" />
+                    </Link>
+                  </div>
+                </MenuSection>
+              </Popover>
+            </div>
+          ) : undefined
         }
       />
 
       {activeTab === 'downloads' && (
-        <div className="space-y-4">
-          {/* Sub-filters & Cleaner Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <TextButton size="sm" active={mediaFilter === 'all'} onClick={() => setMediaFilter('all')}>
-                All ({totalCount})
-              </TextButton>
-              <TextButton size="sm" active={mediaFilter === 'torrents'} onClick={() => setMediaFilter('torrents')}>
-                Torrents ({torrents.length})
-              </TextButton>
-              <TextButton size="sm" active={mediaFilter === 'music'} onClick={() => setMediaFilter('music')}>
-                Music ({musicJobs.length})
-              </TextButton>
-              <TextButton size="sm" active={mediaFilter === 'devices'} onClick={() => setMediaFilter('devices')}>
-                Devices ({deviceQueue.length})
-              </TextButton>
-            </div>
-
-            <div className="flex items-center gap-2.5 p-2 rounded-xl bg-[#13171e] border border-[#232a36]">
-              <Switch
-                checked={qbitCleanupEnabled}
-                onChange={async (v) => {
-                  setQbitCleanupEnabled(v);
-                  await fetch('/api/settings', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ key: 'qbit_cleanup_enabled', value: String(v) }),
-                  });
-                }}
-                title="Toggle automated stalled torrent cleaner"
-              />
-              <IconButton
-                icon={<Sparkles />}
-                title="Run stalled torrent cleanup now"
-                size="sm"
-                variant="warning"
-                onClick={() => setConfirmCleanStalled(true)}
-              />
-              <Link
-                href="/settings?tab=cleaners&subTab=torrents"
-                title="Configure downloads cleaner"
-                className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:text-white"
-              >
-                <Settings className="w-5 h-5" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Sort Header (Desktop) */}
-          <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 rounded-xl bg-[#0f1217] border border-[#232a36] text-sm font-semibold text-[#aeb8c9]">
+        <div className="space-y-3">
+          {/* Clean Hairline Table Header (Desktop — only when items exist) */}
+          {totalCount > 0 && (
+          <div className="hidden md:grid grid-cols-12 gap-3 px-3 py-2 border-b border-white/[0.07] text-sm font-medium text-[#657185]">
             <button type="button" onClick={() => toggleSort('name')} className="col-span-4 flex items-center gap-1.5 text-left cursor-pointer hover:text-white">
               <span>Title</span>
-              <ArrowUpDown className="w-4 h-4" />
+              <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
             <button type="button" onClick={() => toggleSort('size')} className="col-span-2 flex items-center gap-1.5 text-left cursor-pointer hover:text-white">
               <span>Size</span>
-              <ArrowUpDown className="w-4 h-4" />
+              <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
             <button type="button" onClick={() => toggleSort('progress')} className="col-span-2 flex items-center gap-1.5 text-left cursor-pointer hover:text-white">
               <span>Progress</span>
-              <ArrowUpDown className="w-4 h-4" />
+              <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
             <button type="button" onClick={() => toggleSort('dlspeed')} className="col-span-2 flex items-center gap-1.5 text-left cursor-pointer hover:text-white">
               <span>Speed</span>
-              <ArrowUpDown className="w-4 h-4" />
+              <ArrowUpDown className="w-3.5 h-3.5" />
             </button>
             <div className="col-span-2 text-right">Actions</div>
           </div>
+          )}
 
           {/* Rows */}
           {totalCount === 0 ? (
             <EmptyState icon={<Download />} title="Idle" />
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-white/[0.06]">
               {(mediaFilter === 'all' || mediaFilter === 'devices') &&
                 deviceQueue.map((d) => (
-                  <Card key={d.id} padding="sm" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                  <div key={d.id} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center py-3.5 px-2 hover:bg-white/[0.02] transition-colors">
                     <div className="md:col-span-4 flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-[#1b212b] flex items-center justify-center text-[#14b8a6] shrink-0">
+                      <div className="w-11 h-11 rounded-lg bg-white/[0.04] flex items-center justify-center text-[#14b8a6] shrink-0">
                         <Smartphone className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-base font-semibold text-white truncate">{d.mediaTitle}</div>
-                        <div className="text-sm text-[#7f8ba0] truncate">{d.deviceName}</div>
+                        <div className="text-base font-medium text-white truncate">{d.mediaTitle}</div>
+                        <div className="text-sm text-[#7b879c] truncate">{d.deviceName}</div>
                       </div>
                     </div>
-                    <div className="md:col-span-2 text-sm tabular-nums text-[#aeb8c9]">{formatBytes(d.sizeBytes)}</div>
-                    <div className="md:col-span-2 space-y-1">
-                      <ProgressBar percent={d.progress || 0} tone="info" height="sm" />
-                      <Badge tone={d.status === 'failed' ? 'danger' : d.status === 'completed' ? 'ok' : 'info'}>{d.status}</Badge>
+                    <div className="md:col-span-2 text-sm tabular-nums text-[#95a1b5]">{formatBytes(d.sizeBytes)}</div>
+                    <div className="md:col-span-2 space-y-1.5">
+                      <ProgressBar percent={d.progress || 0} height="sm" />
+                      <Badge dot tone={d.status === 'failed' ? 'danger' : d.status === 'completed' ? 'ok' : 'accent'}>{d.status}</Badge>
                     </div>
-                    <div className="md:col-span-2 text-sm font-mono tabular-nums text-[#38bdf8]">
+                    <div className="md:col-span-2 text-sm font-mono tabular-nums text-[#cbd4e1]">
                       {d.speedBps ? formatSpeed(d.speedBps) : '—'}
                     </div>
                     <div className="md:col-span-2 flex justify-end">
@@ -343,19 +365,19 @@ export function DownloadsWorkspace() {
                         icon={<Trash2 />}
                         title="Remove device sync item"
                         size="sm"
-                        variant="danger"
+                        variant="ghost"
                         onClick={async () => {
                           await fetch(`/api/devices/sync?id=${encodeURIComponent(d.id)}`, { method: 'DELETE' });
                           void pollTransfers();
                         }}
                       />
                     </div>
-                  </Card>
+                  </div>
                 ))}
 
               {(mediaFilter === 'all' || mediaFilter === 'music') &&
                 musicJobs.map((m) => (
-                  <Card key={m.id} padding="sm" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                  <div key={m.id} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center py-3.5 px-2 hover:bg-white/[0.02] transition-colors">
                     <button
                       type="button"
                       onClick={() => {
@@ -374,21 +396,21 @@ export function DownloadsWorkspace() {
                         src={m.coverUrl || `/api/theater/music/cover?artist=${encodeURIComponent(m.artist || '')}&album=${encodeURIComponent(m.album || '')}`}
                         alt={m.title}
                         fallback={<Disc />}
-                        className="w-11 h-11 rounded-xl shrink-0"
+                        className="w-11 h-11 rounded-lg shrink-0"
                       />
                       <div className="min-w-0">
-                        <div className="text-base font-semibold text-white truncate">{m.title}</div>
-                        <div className="text-sm text-[#7f8ba0] truncate">{[m.artist, m.album].filter(Boolean).join(' · ')}</div>
+                        <div className="text-base font-medium text-white truncate">{m.title}</div>
+                        <div className="text-sm text-[#7b879c] truncate">{[m.artist, m.album].filter(Boolean).join(' · ')}</div>
                       </div>
                     </button>
-                    <div className="md:col-span-2 text-sm tabular-nums text-[#aeb8c9]">
+                    <div className="md:col-span-2 text-sm tabular-nums text-[#95a1b5]">
                       {m.sizeBytes ? formatBytes(m.sizeBytes) : '—'}
                     </div>
-                    <div className="md:col-span-2 space-y-1">
+                    <div className="md:col-span-2 space-y-1.5">
                       <ProgressBar percent={m.progress || 0} tone={m.status === 'failed' ? 'danger' : 'accent'} height="sm" />
-                      <Badge tone={m.status === 'failed' ? 'danger' : m.status === 'completed' ? 'ok' : 'accent'}>{m.status}</Badge>
+                      <Badge dot tone={m.status === 'failed' ? 'danger' : m.status === 'completed' ? 'ok' : 'accent'}>{m.status}</Badge>
                     </div>
-                    <div className="md:col-span-2 text-sm font-mono tabular-nums text-[#14b8a6]">
+                    <div className="md:col-span-2 text-sm font-mono tabular-nums text-[#cbd4e1]">
                       {m.speedBps ? formatSpeed(m.speedBps) : '—'}
                     </div>
                     <div className="md:col-span-2 flex justify-end">
@@ -396,14 +418,14 @@ export function DownloadsWorkspace() {
                         icon={<Trash2 />}
                         title="Remove music job"
                         size="sm"
-                        variant="danger"
+                        variant="ghost"
                         onClick={async () => {
                           await fetch(`/api/theater/music/queue?id=${encodeURIComponent(m.id)}`, { method: 'DELETE' });
                           void pollTransfers();
                         }}
                       />
                     </div>
-                  </Card>
+                  </div>
                 ))}
 
               {(mediaFilter === 'all' || mediaFilter === 'torrents') &&
@@ -411,7 +433,7 @@ export function DownloadsWorkspace() {
                   const pct = Math.round((t.progress || 0) * 100);
                   const isPaused = String(t.state || '').toLowerCase().includes('paused') || String(t.state || '').toLowerCase().includes('stopped');
                   return (
-                    <Card key={`${t.instanceId}-${t.hash}`} padding="sm" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div key={`${t.instanceId}-${t.hash}`} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center py-3.5 px-2 hover:bg-white/[0.02] transition-colors">
                       <button
                         type="button"
                         onClick={() => void handleOpenTorrentInfo(t)}
@@ -421,40 +443,40 @@ export function DownloadsWorkspace() {
                           src={proxyImageUrl(t.poster)}
                           alt={t.canonicalTitle || t.name}
                           fallback={t.mediaType === 'series' ? <Tv /> : <Film />}
-                          className="w-11 h-14 rounded-lg shrink-0"
+                          className="w-10 h-14 rounded-lg shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="text-base font-semibold text-white truncate">{t.canonicalTitle || t.name}</div>
-                          <div className="flex flex-wrap items-center gap-1.5 text-sm text-[#7f8ba0] mt-0.5">
-                            {t.instanceName && <Badge tone="neutral">{t.instanceName}</Badge>}
-                            {t.indexer && <span className="truncate">{t.indexer}</span>}
+                          <div className="text-base font-medium text-white truncate">{t.canonicalTitle || t.name}</div>
+                          <div className="text-sm text-[#7b879c] truncate">
+                            {[t.instanceName, t.indexer].filter(Boolean).join(' · ')}
                           </div>
                         </div>
                       </button>
-                      <div className="md:col-span-2 text-sm tabular-nums text-[#aeb8c9]">{formatBytes(t.size)}</div>
-                      <div className="md:col-span-2 space-y-1">
+                      <div className="md:col-span-2 text-sm tabular-nums text-[#95a1b5]">{formatBytes(t.size)}</div>
+                      <div className="md:col-span-2 space-y-1.5">
                         <div className="flex items-center justify-between text-sm tabular-nums">
-                          <span className="text-white font-semibold">{pct}%</span>
-                          <span className="text-[#7f8ba0] truncate max-w-[100px]">{t.state}</span>
+                          <span className="text-white font-medium">{pct}%</span>
+                          <span className="text-[#7b879c] truncate max-w-[100px]">{t.state}</span>
                         </div>
-                        <ProgressBar percent={pct} tone={pct >= 100 ? 'ok' : 'info'} height="sm" />
+                        <ProgressBar percent={pct} height="sm" />
                       </div>
-                      <div className="md:col-span-2 text-sm font-mono tabular-nums text-[#38bdf8]">
+                      <div className="md:col-span-2 text-sm font-mono tabular-nums text-[#cbd4e1]">
                         {formatSpeed(t.dlspeed)}
                       </div>
-                      <div className="md:col-span-2 flex items-center justify-end gap-1.5">
-                        <IconButton icon={<Info />} title="Media details" size="sm" onClick={() => void handleOpenTorrentInfo(t)} />
+                      <div className="md:col-span-2 flex items-center justify-end gap-1">
+                        <IconButton icon={<Info />} title="Media details" size="sm" variant="ghost" onClick={() => void handleOpenTorrentInfo(t)} />
                         <IconButton
                           icon={isPaused ? <Play /> : <Pause />}
                           title={isPaused ? 'Resume torrent' : 'Pause torrent'}
                           size="sm"
+                          variant="ghost"
                           onClick={() => void handleTogglePauseTorrent(t)}
                         />
                         <IconButton
                           icon={<Trash2 />}
                           title="Delete torrent"
                           size="sm"
-                          variant="danger"
+                          variant="ghost"
                           onClick={() => {
                             setDeleteFiles(true);
                             setBlacklistRelease(true);
@@ -462,7 +484,7 @@ export function DownloadsWorkspace() {
                           }}
                         />
                       </div>
-                    </Card>
+                    </div>
                   );
                 })}
             </div>
@@ -492,11 +514,11 @@ export function DownloadsWorkspace() {
       >
         <div className="space-y-4">
           <div className="text-base font-semibold text-white break-words">{deleteTorrent?.name}</div>
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <span className="text-base text-white">Files</span>
             <Switch checked={deleteFiles} onChange={setDeleteFiles} title="Delete downloaded data from disk" />
           </div>
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <span className="text-base text-white">Blacklist</span>
             <Switch checked={blacklistRelease} onChange={setBlacklistRelease} title="Blacklist release in Arr" />
           </div>

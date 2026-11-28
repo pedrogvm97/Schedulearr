@@ -77,6 +77,8 @@ import {
   PageHeader,
   EmptyState,
   MediaThumb,
+  Popover,
+  MenuSection,
 } from '@/ui/primitives';
 import {
   MediaGradingDialog,
@@ -171,6 +173,14 @@ interface BookEntry {
 }
 
 const VALID_TABS: TheaterTab[] = ['movie', 'show', 'live', 'music', 'audiobooks', 'photos'];
+const THEATER_TAB_LABELS: Record<TheaterTab, string> = {
+  movie: 'Movies',
+  show: 'Series',
+  live: 'Live',
+  music: 'Music',
+  audiobooks: 'Books',
+  photos: 'Photos',
+};
 const LIBRARIES_CACHE_KEY = 'schedulearr_theater_libraries_cache';
 const ACTIVE_TAB_KEY = 'schedulearr_theater_active_tab';
 const BOOKSHELF_COLS_KEY = 'schedulearr_bookshelf_columns';
@@ -504,6 +514,25 @@ export function TheaterWorkspace() {
     const id = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
     return () => clearTimeout(id);
   }, [searchQuery]);
+
+  // Sync URL searchParams changes (e.g. clicking left nested sidebar links)
+  useEffect(() => {
+    const t = searchParams.get('tab') as TheaterTab | null;
+    if (t && VALID_TABS.includes(t)) {
+      setActiveTabState(t);
+      try {
+        window.localStorage.setItem(ACTIVE_TAB_KEY, t);
+      } catch {}
+    }
+    const sub = searchParams.get('subtab');
+    if (sub) {
+      if (['albums', 'artists', 'tracks', 'playlists'].includes(sub)) setMusicSubTab(sub as MusicSubTab);
+      if (['books', 'bedside', 'authors', 'finished'].includes(sub)) setAudiobookSubTab(sub as AudiobookSubTab);
+      if (['photos', 'albums', 'people', 'places'].includes(sub)) setPhotosSubTab(sub as PhotosSubTab);
+    }
+    const c = searchParams.get('codec') as CodecFilter | null;
+    if (c && ['all', 'lossless', 'flac', 'm4a', 'mp3', 'opus'].includes(c)) setCodecFilter(c);
+  }, [searchParams]);
 
   // Listen to popstate for browser Back/Forward
   useEffect(() => {
@@ -2022,122 +2051,292 @@ export function TheaterWorkspace() {
   const primaryLiveLibId = activeSelectedLibIds[0] || tabLibraries[0]?.id || '';
   const activeLightboxItem = lightboxState ? lightboxState.items[lightboxState.index] : null;
 
+  const theaterFilterCount =
+    (selectedLibIds[activeTab] !== null ? 1 : 0) +
+    (activeTab === 'music' && codecFilter !== 'all' ? 1 : 0) +
+    (activeTab === 'audiobooks' && (bookGenreFilter !== 'all' || bookAuthorFilter !== 'all' || bookSortBy !== 'title')
+      ? 1
+      : 0);
+
   return (
     <div className="space-y-5 min-w-0">
-      {/* ── Top PageHeader ── */}
+      {/* ── Top Minimal PageHeader ── */}
       <PageHeader
         title="Theater"
-        tabs={
-          <IconTabs
-            activeId={activeTab}
-            onChange={(id) => setActiveTab(id as TheaterTab)}
-            items={[
-              { id: 'movie', icon: <Film />, title: 'Movies' },
-              { id: 'show', icon: <Tv />, title: 'Shows' },
-              { id: 'live', icon: <Radio />, title: 'Live TV' },
-              { id: 'music', icon: <Music />, title: 'Music' },
-              { id: 'audiobooks', icon: <BookOpen />, title: 'Audiobooks' },
-              { id: 'photos', icon: <Camera />, title: 'Photos' },
-            ]}
-          />
-        }
+        subtitle={THEATER_TAB_LABELS[activeTab]}
         actions={
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 w-full sm:w-auto justify-end min-w-0">
             <SearchBar
               value={searchQuery}
               onChange={setSearchQuery}
               placeholder="Search"
               title="Search libraries and online catalogs"
-              className="flex-1 sm:w-64 lg:w-72"
+              className="flex-1 min-w-[120px] sm:flex-none sm:w-52 lg:w-64"
             />
-            <IconButton
-              icon={<RefreshCw />}
-              title="Reload active view"
-              loading={loadingItems || loadingPhotos || loadingIptv}
-              onClick={handleReloadView}
-            />
-            <IconButton
-              icon={<Radar />}
-              title="Plex scan active library"
-              loading={scanningPlex}
-              disabled={activeTab === 'live' || activeTab === 'photos' || activeSelectedLibIds.length === 0}
-              onClick={() => void handlePlexScan(false)}
-            />
-            <IconButton
-              icon={<ScanSearch />}
-              title="Plex scan all libraries"
-              loading={scanningPlex}
-              onClick={() => void handlePlexScan(true)}
-            />
+
+            {(tabLibraries.length > 1 || activeTab === 'movie' || activeTab === 'show' || activeTab === 'music' || activeTab === 'audiobooks') && (
+              <Popover
+                align="right"
+                widthClass="w-80"
+                trigger={({ open, toggle }) => (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    icon={<SlidersHorizontal />}
+                    title="Filters, Libraries & View"
+                    active={open || theaterFilterCount > 0}
+                    badge={theaterFilterCount > 0 ? theaterFilterCount : undefined}
+                    badgeTone="accent"
+                    onClick={toggle}
+                  />
+                )}
+              >
+                {tabLibraries.length > 1 && (
+                  <MenuSection label="Libraries">
+                    <div className="flex flex-wrap gap-1.5">
+                      <TextButton
+                        size="sm"
+                        active={selectedLibIds[activeTab] === null}
+                        onClick={() => toggleLibraryFilter('ALL')}
+                      >
+                        All
+                      </TextButton>
+                      {tabLibraries.map((lib) => {
+                        const isSelected =
+                          selectedLibIds[activeTab] === null ||
+                          (selectedLibIds[activeTab] || []).includes(lib.id);
+                        return (
+                          <TextButton
+                            key={lib.id}
+                            size="sm"
+                            active={isSelected && selectedLibIds[activeTab] !== null}
+                            onClick={() => toggleLibraryFilter(lib.id)}
+                          >
+                            {lib.name}
+                          </TextButton>
+                        );
+                      })}
+                    </div>
+                  </MenuSection>
+                )}
+
+                {(activeTab === 'movie' || activeTab === 'show') && (
+                  <>
+                    <MenuSection label="Sort">
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={sortBy}
+                          onChange={(v) => setSortBy(v as SortKey)}
+                          title="Sort"
+                          options={[
+                            { value: 'added', label: 'Added' },
+                            { value: 'title', label: 'Title' },
+                            { value: 'size', label: 'Size' },
+                            { value: 'date', label: 'Date' },
+                          ]}
+                          className="flex-1"
+                        />
+                        <IconButton
+                          size="sm"
+                          icon={sortDir === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />}
+                          title={sortDir === 'asc' ? 'Ascending order' : 'Descending order'}
+                          onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+                        />
+                      </div>
+                    </MenuSection>
+
+                    <MenuSection label="View">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <TextButton size="sm" active={viewMode === 'grid'} onClick={() => setViewMode('grid')}>
+                          Grid
+                        </TextButton>
+                        <TextButton size="sm" active={viewMode === 'list'} onClick={() => setViewMode('list')}>
+                          List
+                        </TextButton>
+                      </div>
+                    </MenuSection>
+                  </>
+                )}
+
+                {activeTab === 'music' && (
+                  <MenuSection label="Codec">
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(['all', 'lossless', 'flac', 'm4a', 'mp3', 'opus'] as CodecFilter[]).map((c) => (
+                        <TextButton
+                          key={c}
+                          size="sm"
+                          active={codecFilter === c}
+                          onClick={() => {
+                            setCodecFilter(c);
+                            syncUrlParams('music', musicSubTab, c);
+                          }}
+                        >
+                          {c === 'all' ? 'All' : c === 'lossless' ? 'Lossless' : c.toUpperCase()}
+                        </TextButton>
+                      ))}
+                    </div>
+                  </MenuSection>
+                )}
+
+                {activeTab === 'audiobooks' && (
+                  <>
+                    <MenuSection label="Filters">
+                      <div className="space-y-2.5">
+                        <Select
+                          label="Genre"
+                          value={bookGenreFilter}
+                          onChange={setBookGenreFilter}
+                          options={bookGenres}
+                        />
+                        <Select
+                          label="Author"
+                          value={bookAuthorFilter}
+                          onChange={setBookAuthorFilter}
+                          options={bookAuthorOptions}
+                        />
+                        <Select
+                          label="Sort"
+                          value={bookSortBy}
+                          onChange={(v) => setBookSortBy(v as BookSortKey)}
+                          options={[
+                            { value: 'title', label: 'Title' },
+                            { value: 'year', label: 'Year' },
+                            { value: 'author', label: 'Author' },
+                            { value: 'recent', label: 'Recent' },
+                          ]}
+                        />
+                      </div>
+                    </MenuSection>
+
+                    <MenuSection label={`Shelf (${shelfCols})`}>
+                      <input
+                        type="range"
+                        min={3}
+                        max={6}
+                        step={1}
+                        value={shelfCols}
+                        aria-label="Shelf scale"
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          setShelfCols(n);
+                          try {
+                            window.localStorage.setItem(BOOKSHELF_COLS_KEY, String(n));
+                          } catch {}
+                        }}
+                        className="w-full accent-[#14b8a6] cursor-pointer"
+                      />
+                    </MenuSection>
+                  </>
+                )}
+              </Popover>
+            )}
+
+            {(activeTab === 'movie' || activeTab === 'show') && (
+              <IconButton
+                size="sm"
+                variant="ghost"
+                icon={viewMode === 'grid' ? <List /> : <LayoutGrid />}
+                title={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
+                onClick={() => setViewMode((v) => (v === 'grid' ? 'list' : 'grid'))}
+              />
+            )}
+
+            <Popover
+              align="right"
+              widthClass="w-60"
+              trigger={({ open, toggle }) => (
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  icon={<RefreshCw />}
+                  title="Sync & Library Scans"
+                  active={open}
+                  loading={loadingItems || loadingPhotos || loadingIptv || scanningPlex}
+                  onClick={toggle}
+                />
+              )}
+            >
+              <MenuSection label="Sync">
+                <div className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeTab === 'photos') {
+                        setImmichDrill(null);
+                        void fetchPhotosStudio(true);
+                      } else {
+                        handleReloadView();
+                      }
+                    }}
+                    className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[#d6dde8] hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4 text-[#14b8a6]" />
+                    <span>Reload</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeTab === 'live' || activeTab === 'photos' || activeSelectedLibIds.length === 0 || scanningPlex}
+                    onClick={() => void handlePlexScan(false)}
+                    className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[#d6dde8] hover:bg-white/[0.06] hover:text-white disabled:opacity-40 cursor-pointer"
+                  >
+                    <Radar className="w-4 h-4 text-[#9aa6b8]" />
+                    <span>Scan Active</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={scanningPlex}
+                    onClick={() => void handlePlexScan(true)}
+                    className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[#d6dde8] hover:bg-white/[0.06] hover:text-white disabled:opacity-40 cursor-pointer"
+                  >
+                    <ScanSearch className="w-4 h-4 text-[#9aa6b8]" />
+                    <span>Scan All</span>
+                  </button>
+                </div>
+              </MenuSection>
+
+              {(activeTab === 'audiobooks' || activeTab === 'photos') && (
+                <MenuSection label="Tools">
+                  <div className="flex flex-col gap-1">
+                    {activeTab === 'audiobooks' && (
+                      <>
+                        <Link
+                          href="/discover?tab=audiobooks"
+                          className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[#d6dde8] hover:bg-white/[0.06] hover:text-white"
+                        >
+                          <Wand2 className="w-4 h-4 text-[#14b8a6]" />
+                          <span>Studio</span>
+                        </Link>
+                        <Link
+                          href="/tasks"
+                          className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[#d6dde8] hover:bg-white/[0.06] hover:text-white"
+                        >
+                          <Activity className={cn('w-4 h-4', audiobookStudio?.status?.isRunning ? 'text-[#14b8a6] animate-pulse' : 'text-[#9aa6b8]')} />
+                          <span>Tasks</span>
+                        </Link>
+                      </>
+                    )}
+                    {activeTab === 'photos' && (
+                      <Link
+                        href="/settings?subtopic=instances&addType=immich"
+                        className="w-full flex items-center gap-2.5 h-10 px-3 rounded-lg text-sm font-medium text-[#d6dde8] hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Settings className="w-4 h-4 text-[#9aa6b8]" />
+                        <span>Settings</span>
+                      </Link>
+                    )}
+                  </div>
+                </MenuSection>
+              )}
+            </Popover>
           </div>
         }
       />
-
-      {/* ── Multi-Library Filter Pills (when > 1 library for active tab) ── */}
-      {tabLibraries.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <TextButton
-            size="sm"
-            active={selectedLibIds[activeTab] === null}
-            onClick={() => toggleLibraryFilter('ALL')}
-          >
-            All
-          </TextButton>
-          {tabLibraries.map((lib) => {
-            const isSelected =
-              selectedLibIds[activeTab] === null ||
-              (selectedLibIds[activeTab] || []).includes(lib.id);
-            return (
-              <TextButton
-                key={lib.id}
-                size="sm"
-                active={isSelected && selectedLibIds[activeTab] !== null}
-                onClick={() => toggleLibraryFilter(lib.id)}
-                title={`Filter library: ${lib.name}`}
-              >
-                {lib.name}
-              </TextButton>
-            );
-          })}
-        </div>
-      )}
 
       {/* ═══════════════════════════════════════════════════════════
           TAB 1: MOVIES
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'movie' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Badge tone="neutral">{filteredMovies.length}</Badge>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Select
-                value={sortBy}
-                onChange={(v) => setSortBy(v as SortKey)}
-                title="Sort movies"
-                options={[
-                  { value: 'added', label: 'Added' },
-                  { value: 'title', label: 'Title' },
-                  { value: 'size', label: 'Size' },
-                  { value: 'date', label: 'Date' },
-                ]}
-                className="w-36"
-              />
-              <IconButton
-                icon={sortDir === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />}
-                title={sortDir === 'asc' ? 'Ascending order' : 'Descending order'}
-                onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-              />
-              <IconTabs
-                activeId={viewMode}
-                onChange={(id) => setViewMode(id as 'grid' | 'list')}
-                items={[
-                  { id: 'grid', icon: <LayoutGrid />, title: 'Grid view' },
-                  { id: 'list', icon: <List />, title: 'List view' },
-                ]}
-              />
-            </div>
-          </div>
-
           {filteredMovies.length === 0 ? (
             <EmptyState
               icon={<Film />}
@@ -2162,11 +2361,11 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={movie.id || movie.path}
-                    className="group rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
+                    className="group rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
                   >
                     <div
                       onClick={() => setPlayingVideoState({ video: movie })}
-                      className="relative aspect-[2/3] w-full cursor-pointer overflow-hidden bg-[#0f1217]"
+                      className="relative aspect-[2/3] w-full cursor-pointer overflow-hidden bg-[#0d1016]"
                     >
                       <MediaThumb
                         src={movie.posterUrl}
@@ -2200,7 +2399,7 @@ export function TheaterWorkspace() {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-[#232a36]">
+                      <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/[0.07]">
                         <IconButton
                           icon={<Play />}
                           title={`Play ${movie.title}`}
@@ -2247,7 +2446,7 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={movie.id || movie.path}
-                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#343f52] transition-colors"
+                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-white/[0.15] transition-colors"
                   >
                     <div
                       onClick={() => setPlayingVideoState({ video: movie })}
@@ -2316,7 +2515,7 @@ export function TheaterWorkspace() {
 
           {/* External Streaming Hits on Search (Never crashes VideoPlayerOverlay!) */}
           {externalMovieHits.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-[#232a36]">
+            <div className="space-y-3 pt-4 border-t border-white/[0.07]">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold text-white">Online</span>
                 <Badge tone="info">{externalMovieHits.length}</Badge>
@@ -2325,7 +2524,7 @@ export function TheaterWorkspace() {
                 {externalMovieHits.map((hit) => (
                   <div
                     key={hit.id}
-                    className="rounded-2xl bg-[#13171e] border border-[#232a36] overflow-hidden flex flex-col"
+                    className="rounded-2xl bg-[#11141a] border border-white/[0.07] overflow-hidden flex flex-col"
                   >
                     <MediaThumb
                       src={hit.posterUrl}
@@ -2344,7 +2543,7 @@ export function TheaterWorkspace() {
                       <Link
                         href={`/discover?tab=discover&q=${encodeURIComponent(hit.title || '')}`}
                         title={`Inspect ${hit.title} in Discover`}
-                        className="inline-flex items-center justify-center h-10 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
+                        className="inline-flex items-center justify-center h-10 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
                       >
                         <ExternalLink className="w-5 h-5" />
                       </Link>
@@ -2362,37 +2561,6 @@ export function TheaterWorkspace() {
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'show' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Badge tone="neutral">{groupedShows.length}</Badge>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Select
-                value={sortBy}
-                onChange={(v) => setSortBy(v as SortKey)}
-                title="Sort shows"
-                options={[
-                  { value: 'added', label: 'Added' },
-                  { value: 'title', label: 'Title' },
-                  { value: 'size', label: 'Size' },
-                  { value: 'date', label: 'Date' },
-                ]}
-                className="w-36"
-              />
-              <IconButton
-                icon={sortDir === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />}
-                title={sortDir === 'asc' ? 'Ascending order' : 'Descending order'}
-                onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-              />
-              <IconTabs
-                activeId={viewMode}
-                onChange={(id) => setViewMode(id as 'grid' | 'list')}
-                items={[
-                  { id: 'grid', icon: <LayoutGrid />, title: 'Grid view' },
-                  { id: 'list', icon: <List />, title: 'List view' },
-                ]}
-              />
-            </div>
-          </div>
-
           {groupedShows.length === 0 ? (
             <EmptyState
               icon={<Tv />}
@@ -2417,11 +2585,11 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={show.id || key}
-                    className="group rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
+                    className="group rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
                   >
                     <div
                       onClick={() => void openShowDetail(show)}
-                      className="relative aspect-[2/3] w-full cursor-pointer overflow-hidden bg-[#0f1217]"
+                      className="relative aspect-[2/3] w-full cursor-pointer overflow-hidden bg-[#0d1016]"
                     >
                       <MediaThumb
                         src={show.posterUrl}
@@ -2450,7 +2618,7 @@ export function TheaterWorkspace() {
                           {show.year && <span className="tabular-nums">{show.year}</span>}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-1 pt-1 border-t border-[#232a36]">
+                      <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/[0.07]">
                         <IconButton
                           icon={<Clapperboard />}
                           title={`Open ${show.title}`}
@@ -2497,7 +2665,7 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={show.id || key}
-                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#343f52] transition-colors"
+                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-white/[0.15] transition-colors"
                   >
                     <div
                       onClick={() => void openShowDetail(show)}
@@ -2560,7 +2728,7 @@ export function TheaterWorkspace() {
           )}
 
           {externalShowHits.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-[#232a36]">
+            <div className="space-y-3 pt-4 border-t border-white/[0.07]">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold text-white">Online</span>
                 <Badge tone="info">{externalShowHits.length}</Badge>
@@ -2569,7 +2737,7 @@ export function TheaterWorkspace() {
                 {externalShowHits.map((hit) => (
                   <div
                     key={hit.id}
-                    className="rounded-2xl bg-[#13171e] border border-[#232a36] overflow-hidden flex flex-col"
+                    className="rounded-2xl bg-[#11141a] border border-white/[0.07] overflow-hidden flex flex-col"
                   >
                     <MediaThumb
                       src={hit.posterUrl}
@@ -2588,7 +2756,7 @@ export function TheaterWorkspace() {
                       <Link
                         href={`/discover?tab=discover&q=${encodeURIComponent(hit.title || '')}`}
                         title={`Inspect ${hit.title} in Discover`}
-                        className="inline-flex items-center justify-center h-10 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
+                        className="inline-flex items-center justify-center h-10 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
                       >
                         <ExternalLink className="w-5 h-5" />
                       </Link>
@@ -2643,7 +2811,7 @@ export function TheaterWorkspace() {
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'music' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.06]">
             <IconTabs
               activeId={musicSubTab}
               onChange={(id) => {
@@ -2658,22 +2826,9 @@ export function TheaterWorkspace() {
                 { id: 'playlists', icon: <FolderHeart />, title: 'Playlists', badge: playlists.length },
               ]}
             />
-
-            <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5">
-              {(['all', 'lossless', 'flac', 'm4a', 'mp3', 'opus'] as CodecFilter[]).map((c) => (
-                <TextButton
-                  key={c}
-                  size="sm"
-                  active={codecFilter === c}
-                  onClick={() => {
-                    setCodecFilter(c);
-                    syncUrlParams('music', musicSubTab, c);
-                  }}
-                >
-                  {c === 'all' ? 'All' : c === 'lossless' ? 'Lossless' : c.toUpperCase()}
-                </TextButton>
-              ))}
-            </div>
+            {codecFilter !== 'all' && (
+              <span className="text-xs font-mono text-[#5eead4] uppercase">{codecFilter}</span>
+            )}
           </div>
 
           {/* Music Subtab: ALBUMS */}
@@ -2685,11 +2840,11 @@ export function TheaterWorkspace() {
                 {musicAlbums.map((alb) => (
                   <div
                     key={alb.key}
-                    className="group rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
+                    className="group rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
                   >
                     <div
                       onClick={() => void openAlbumDetail(alb)}
-                      className="relative aspect-square w-full cursor-pointer overflow-hidden bg-[#0f1217]"
+                      className="relative aspect-square w-full cursor-pointer overflow-hidden bg-[#0d1016]"
                     >
                       <MediaThumb
                         src={alb.posterUrl}
@@ -2746,13 +2901,13 @@ export function TheaterWorkspace() {
                     key={art.name}
                     type="button"
                     onClick={() => openArtistDetails(art.name)}
-                    className="group p-4 rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/60 flex flex-col items-center text-center gap-3 transition-colors cursor-pointer"
+                    className="group p-4 rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 flex flex-col items-center text-center gap-3 transition-colors cursor-pointer"
                   >
                     <MediaThumb
                       src={art.avatarUrl}
                       alt={art.name}
                       fallback={<Users />}
-                      className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-[#2b3444]"
+                      className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-white/[0.1]"
                     />
                     <div className="w-full min-w-0 space-y-1">
                       <div className="text-base font-semibold text-white truncate">{art.name}</div>
@@ -2781,7 +2936,7 @@ export function TheaterWorkspace() {
                   return (
                     <div
                       key={trk.id || `${trk.path}-${idx}`}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#13171e] border border-[#232a36] hover:border-[#343f52]"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#11141a] border border-white/[0.07] hover:border-white/[0.15]"
                     >
                       <div
                         onClick={() => playTrack(trk, musicTracks, idx)}
@@ -2900,7 +3055,7 @@ export function TheaterWorkspace() {
                           <Badge tone="neutral" className="mt-1">{(pl.items || []).length}</Badge>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#232a36]">
+                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-white/[0.07]">
                         <div className="flex items-center gap-1.5">
                           <IconButton
                             icon={<Play />}
@@ -2941,7 +3096,7 @@ export function TheaterWorkspace() {
 
               {/* Curated Smart Suggestions */}
               {playlistSuggestions.length > 0 && (
-                <div className="space-y-3 pt-4 border-t border-[#232a36]">
+                <div className="space-y-3 pt-4 border-t border-white/[0.07]">
                   <span className="text-lg font-semibold text-white block">Mixes</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {playlistSuggestions.map((mix) => (
@@ -3001,7 +3156,7 @@ export function TheaterWorkspace() {
 
           {/* Online YouTube / Streaming Music Results during Search */}
           {debouncedSearch && onlineMusicResults.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-[#232a36]">
+            <div className="space-y-3 pt-4 border-t border-white/[0.07]">
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold text-white">Online</span>
                 <Badge tone="info">{onlineMusicResults.length}</Badge>
@@ -3013,7 +3168,7 @@ export function TheaterWorkspace() {
                   return (
                     <div
                       key={trk.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#13171e] border border-[#232a36]"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#11141a] border border-white/[0.07]"
                     >
                       <div
                         onClick={() => playTrack({ ...trk, isOnline: true })}
@@ -3069,8 +3224,8 @@ export function TheaterWorkspace() {
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'audiobooks' && (
         <div className="space-y-5">
-          {/* Subtabs & Filters Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Minimal Underline Subtabs */}
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.06]">
             <IconTabs
               activeId={audiobookSubTab}
               onChange={(id) => {
@@ -3095,79 +3250,12 @@ export function TheaterWorkspace() {
                 },
               ]}
             />
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={bookGenreFilter}
-                onChange={setBookGenreFilter}
-                options={bookGenres}
-                title="Filter by genre"
-                className="w-40"
-              />
-              <Select
-                value={bookAuthorFilter}
-                onChange={setBookAuthorFilter}
-                options={bookAuthorOptions}
-                title="Filter by author"
-                className="w-44"
-              />
-              <Select
-                value={bookSortBy}
-                onChange={(v) => setBookSortBy(v as BookSortKey)}
-                title="Sort books"
-                options={[
-                  { value: 'title', label: 'Title' },
-                  { value: 'year', label: 'Year' },
-                  { value: 'author', label: 'Author' },
-                  { value: 'recent', label: 'Recent' },
-                ]}
-                className="w-32"
-              />
-              <div
-                title={`Shelf columns: ${shelfCols}`}
-                className="hidden lg:flex items-center gap-2 h-11 px-3 rounded-xl bg-[#13171e] border border-[#232a36]"
-              >
-                <LayoutGrid className="w-5 h-5 text-[#aeb8c9]" />
-                <input
-                  type="range"
-                  min={3}
-                  max={6}
-                  step={1}
-                  value={shelfCols}
-                  aria-label="Shelf scale"
-                  onChange={(e) => {
-                    const n = Number(e.target.value);
-                    setShelfCols(n);
-                    try {
-                      window.localStorage.setItem(BOOKSHELF_COLS_KEY, String(n));
-                    } catch {}
-                  }}
-                  className="w-20 accent-[#14b8a6] cursor-pointer"
-                />
-                <span className="text-sm font-semibold tabular-nums text-white">{shelfCols}</span>
-              </div>
-
-              <Link
-                href="/discover?tab=audiobooks"
-                title="Audiobook Studio"
-                className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
-              >
-                <Wand2 className="w-5 h-5" />
+            {audiobookStudio?.status?.isRunning && (
+              <Link href="/tasks" title="Live AI worker status" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5eead4]">
+                <span className="w-2 h-2 rounded-full bg-[#14b8a6] animate-pulse" />
+                <span>AI</span>
               </Link>
-              <Link
-                href="/tasks"
-                title="Live AI worker status"
-                className={cn(
-                  'inline-flex items-center justify-center gap-1.5 h-11 px-3 rounded-xl border transition-colors',
-                  audiobookStudio?.status?.isRunning
-                    ? 'bg-[#14b8a6]/18 border-[#14b8a6]/50 text-[#5eead4]'
-                    : 'bg-[#1b212b] border-[#2b3444] text-[#dce3ee] hover:text-white'
-                )}
-              >
-                <Activity className={cn('w-5 h-5', audiobookStudio?.status?.isRunning && 'animate-pulse')} />
-                {audiobookStudio?.status?.isRunning && <span className="text-sm font-semibold">AI</span>}
-              </Link>
-            </div>
+            )}
           </div>
 
           {/* Authors Subtab */}
@@ -3181,13 +3269,13 @@ export function TheaterWorkspace() {
                     key={a.name}
                     type="button"
                     onClick={() => setAuthorDialogName(a.name)}
-                    className="p-4 rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/60 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+                    className="p-4 rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
                   >
                     <MediaThumb
                       src={a.cover}
                       alt={a.name}
                       fallback={<Users />}
-                      className="w-16 h-16 rounded-full shrink-0 border border-[#2b3444]"
+                      className="w-16 h-16 rounded-full shrink-0 border border-white/[0.1]"
                     />
                     <div className="min-w-0 space-y-1">
                       <div className="text-base font-semibold text-white line-clamp-2">{a.name}</div>
@@ -3212,9 +3300,9 @@ export function TheaterWorkspace() {
                       onClick={() =>
                         setSelectedSaga({ name: entry.name, author: entry.author, books: entry.books })
                       }
-                      className="group rounded-2xl bg-[#13171e] border border-[#2b3444] hover:border-[#14b8a6] overflow-hidden flex flex-col cursor-pointer transition-colors"
+                      className="group rounded-2xl bg-[#11141a] border border-white/[0.1] hover:border-[#14b8a6] overflow-hidden flex flex-col cursor-pointer transition-colors"
                     >
-                      <div className="relative aspect-[3/4] w-full bg-[#0f1217] grid grid-cols-2 gap-0.5 overflow-hidden">
+                      <div className="relative aspect-[3/4] w-full bg-[#0d1016] grid grid-cols-2 gap-0.5 overflow-hidden">
                         {entry.books.slice(0, 4).map((b) => (
                           <MediaThumb
                             key={b.bookKey}
@@ -3248,14 +3336,14 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={book.bookKey}
-                    className="group rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
+                    className="group rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
                   >
                     <div
                       onClick={() => {
                         setBookModalTab('book');
                         setSelectedBookKey(book.bookKey);
                       }}
-                      className="relative aspect-[3/4] w-full bg-[#0f1217] cursor-pointer overflow-hidden"
+                      className="relative aspect-[3/4] w-full bg-[#0d1016] cursor-pointer overflow-hidden"
                     >
                       <MediaThumb
                         src={book.coverUrl}
@@ -3301,7 +3389,7 @@ export function TheaterWorkspace() {
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-1 pt-2 border-t border-[#232a36]">
+                      <div className="flex items-center justify-between gap-1 pt-2 border-t border-white/[0.07]">
                         <IconButton
                           icon={<Play />}
                           title={`Play ${book.title}`}
@@ -3368,46 +3456,27 @@ export function TheaterWorkspace() {
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'photos' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <IconTabs
-                activeId={photosSubTab}
-                onChange={(id) => {
-                  const next = id as PhotosSubTab;
-                  setPhotosSubTab(next);
-                  setImmichDrill(null);
-                  syncUrlParams('photos', next);
-                }}
-                items={[
-                  { id: 'photos', icon: <ImageIcon />, title: 'Photos', badge: immichPhotos.length || undefined },
-                  { id: 'albums', icon: <FolderOpen />, title: 'Albums', badge: immichOverview?.albumsCount },
-                  { id: 'people', icon: <Users />, title: 'People', badge: immichOverview?.peopleCount },
-                  { id: 'places', icon: <MapPin />, title: 'Places', badge: immichOverview?.placesCount },
-                ]}
-              />
-              {immichOverview?.totalGeotaggedCount > 0 && (
-                <Badge tone="neutral">{immichOverview.totalGeotaggedCount} GPS</Badge>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <IconButton
-                icon={<RefreshCw />}
-                title="Force refresh Immich"
-                loading={loadingPhotos}
-                onClick={() => {
-                  setImmichDrill(null);
-                  void fetchPhotosStudio(true);
-                }}
-              />
-              <Link
-                href="/settings?subtopic=instances&addType=immich"
-                title="Immich Settings"
-                className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
-              >
-                <Settings className="w-5 h-5" />
-              </Link>
-            </div>
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.06]">
+            <IconTabs
+              activeId={photosSubTab}
+              onChange={(id) => {
+                const next = id as PhotosSubTab;
+                setPhotosSubTab(next);
+                setImmichDrill(null);
+                syncUrlParams('photos', next);
+              }}
+              items={[
+                { id: 'photos', icon: <ImageIcon />, title: 'Photos', badge: immichPhotos.length || undefined },
+                { id: 'albums', icon: <FolderOpen />, title: 'Albums', badge: immichOverview?.albumsCount },
+                { id: 'people', icon: <Users />, title: 'People', badge: immichOverview?.peopleCount },
+                { id: 'places', icon: <MapPin />, title: 'Places', badge: immichOverview?.placesCount },
+              ]}
+            />
+            {immichOverview?.totalGeotaggedCount > 0 && (
+              <span className="text-xs tabular-nums text-[#7b879c]">
+                {immichOverview.totalGeotaggedCount} GPS
+              </span>
+            )}
           </div>
 
           {immichError ? (
@@ -3440,7 +3509,7 @@ export function TheaterWorkspace() {
                     key={item.id}
                     type="button"
                     onClick={() => setLightboxState({ items: immichDrill.items, index: idx })}
-                    className="relative aspect-square rounded-xl overflow-hidden bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] cursor-pointer"
+                    className="relative aspect-square rounded-xl overflow-hidden bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] cursor-pointer"
                   >
                     <MediaThumb
                       src={item.posterUrl}
@@ -3464,7 +3533,7 @@ export function TheaterWorkspace() {
                   key={item.id}
                   type="button"
                   onClick={() => setLightboxState({ items: immichPhotos, index: idx })}
-                  className="relative aspect-square rounded-xl overflow-hidden bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] cursor-pointer"
+                  className="relative aspect-square rounded-xl overflow-hidden bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] cursor-pointer"
                 >
                   <MediaThumb
                     src={item.posterUrl}
@@ -3489,7 +3558,7 @@ export function TheaterWorkspace() {
                   onClick={() =>
                     void openImmichDrill(alb.name, `action=album_assets&albumId=${encodeURIComponent(alb.id)}`)
                   }
-                  className="text-left rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] overflow-hidden cursor-pointer"
+                  className="text-left rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] overflow-hidden cursor-pointer"
                 >
                   <MediaThumb
                     src={alb.coverUrl}
@@ -3516,13 +3585,13 @@ export function TheaterWorkspace() {
                       `action=person_assets&personId=${encodeURIComponent(p.id)}`
                     )
                   }
-                  className="p-3.5 rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] flex flex-col items-center gap-2.5 cursor-pointer"
+                  className="p-3.5 rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] flex flex-col items-center gap-2.5 cursor-pointer"
                 >
                   <MediaThumb
                     src={p.avatarUrl}
                     alt={p.name || 'Person'}
                     fallback={<Users />}
-                    className="w-24 h-24 rounded-full border border-[#2b3444]"
+                    className="w-24 h-24 rounded-full border border-white/[0.1]"
                   />
                   <div className="text-base font-semibold text-white truncate max-w-full">
                     {p.name || '—'}
@@ -3544,7 +3613,7 @@ export function TheaterWorkspace() {
                       )}`
                     )
                   }
-                  className="text-left rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] overflow-hidden cursor-pointer"
+                  className="text-left rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] overflow-hidden cursor-pointer"
                 >
                   <MediaThumb
                     src={pl.coverUrl}
@@ -3571,7 +3640,7 @@ export function TheaterWorkspace() {
         <Link
           href="/downloads?tab=music"
           title="View active music download queue"
-          className="fixed bottom-20 sm:bottom-6 left-4 sm:left-24 z-[170] inline-flex items-center gap-2.5 h-12 px-4 rounded-2xl bg-[#13171e] border border-[#14b8a6]/60 text-white shadow-2xl hover:bg-[#1b212b] transition-colors"
+          className="fixed bottom-20 sm:bottom-6 left-4 sm:left-24 z-[170] inline-flex items-center gap-2.5 h-12 px-4 rounded-2xl bg-[#11141a] border border-[#14b8a6]/60 text-white shadow-2xl hover:bg-[#1b212b] transition-colors"
         >
           <Download className="w-5 h-5 text-[#14b8a6] animate-bounce" />
           <Badge tone="accent">{musicQueuePending}</Badge>
@@ -3671,7 +3740,7 @@ export function TheaterWorkspace() {
                   return (
                     <div
                       key={ep.id || idx}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#343f52]"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-white/[0.15]"
                     >
                       <div
                         onClick={() => setPlayingVideoState({ video: ep, episodes: showEpisodes })}
@@ -3794,7 +3863,7 @@ export function TheaterWorkspace() {
               title="Filter channel category"
               className="lg:col-span-3"
             />
-            <div className="lg:col-span-2 flex items-center justify-between gap-2 px-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="lg:col-span-2 flex items-center justify-between gap-2 px-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <span className="text-sm font-semibold text-[#cbd4e1]">EPG</span>
               <Switch
                 checked={shortlistEpgSearch}
@@ -3885,7 +3954,7 @@ export function TheaterWorkspace() {
                         'w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left cursor-pointer transition-colors',
                         selected
                           ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                          : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                          : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -3932,7 +4001,7 @@ export function TheaterWorkspace() {
             </div>
 
             {/* Selected Channels Reorder Panel */}
-            <div className="lg:col-span-4 rounded-2xl bg-[#0f1217] border border-[#232a36] p-3.5 space-y-2.5 max-h-[58dvh] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-2xl bg-[#0d1016] border border-white/[0.07] p-3.5 space-y-2.5 max-h-[58dvh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <span className="text-base font-semibold text-white">Selected</span>
                 <Badge tone="accent">{shortlistChanIds.length}</Badge>
@@ -3942,7 +4011,7 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#13171e] border border-[#232a36]"
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#11141a] border border-white/[0.07]"
                   >
                     <span className="text-sm font-medium text-white truncate flex-1">
                       {idx + 1}. {ch?.cleanName || ch?.name || id}
@@ -4106,7 +4175,7 @@ export function TheaterWorkspace() {
 
             {/* Inline Fix Match Panel */}
             {albumFixMatchOpen && (
-              <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#2b3444] space-y-3">
+              <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.1] space-y-3">
                 <div className="flex items-center gap-2">
                   <SearchBar
                     value={albumFixQuery}
@@ -4130,7 +4199,7 @@ export function TheaterWorkspace() {
                         key={cand.id}
                         type="button"
                         onClick={() => void handleApplyAlbumFix(cand)}
-                        className="flex items-center gap-3 p-2.5 rounded-xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] text-left cursor-pointer"
+                        className="flex items-center gap-3 p-2.5 rounded-xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] text-left cursor-pointer"
                       >
                         <MediaThumb
                           src={proxyImageUrl(cand.posterUrl)}
@@ -4162,7 +4231,7 @@ export function TheaterWorkspace() {
                   return (
                     <div
                       key={trk.id || idx}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                     >
                       <div
                         onClick={() => playTrack(trk, mergedAlbumTracks, idx)}
@@ -4292,7 +4361,7 @@ export function TheaterWorkspace() {
                   void handleUpdatePlaylistItems(pl, next, `Added to ${pl.name}`);
                   setAddToPlaylistTrack(null);
                 }}
-                className="w-full flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6] cursor-pointer"
+                className="w-full flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6] cursor-pointer"
               >
                 <span className="text-base font-medium text-white truncate">{pl.name}</span>
                 <Badge tone="neutral">{(pl.items || []).length}</Badge>
@@ -4361,7 +4430,7 @@ export function TheaterWorkspace() {
                 .map(({ trk, rawIdx }) => (
                   <div
                     key={`${trk.id}-${rawIdx}`}
-                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   >
                     <div
                       onClick={() => playTrack(trk, activePlaylist.items, rawIdx)}
@@ -4419,7 +4488,7 @@ export function TheaterWorkspace() {
             </div>
 
             {/* Recommendations */}
-            <div className="space-y-3 pt-4 border-t border-[#232a36]">
+            <div className="space-y-3 pt-4 border-t border-white/[0.07]">
               <div className="flex items-center justify-between">
                 <span className="text-base font-semibold text-white">Recommended</span>
                 {loadingPlaylistRecs && <Badge tone="info">...</Badge>}
@@ -4428,7 +4497,7 @@ export function TheaterWorkspace() {
                 {playlistRecs.map((rec) => (
                   <div
                     key={rec.id}
-                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <MediaThumb
@@ -4503,7 +4572,7 @@ export function TheaterWorkspace() {
                   setBookModalTab('book');
                   setSelectedBookKey(book.bookKey);
                 }}
-                className="rounded-2xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6] overflow-hidden cursor-pointer transition-colors"
+                className="rounded-2xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6] overflow-hidden cursor-pointer transition-colors"
               >
                 <div className="relative aspect-[3/4]">
                   <MediaThumb
@@ -4575,7 +4644,7 @@ export function TheaterWorkspace() {
                   src={selectedBook.coverUrl}
                   alt={selectedBook.title}
                   fallback={<BookOpen />}
-                  className="w-full aspect-[3/4] rounded-2xl border border-[#2b3444]"
+                  className="w-full aspect-[3/4] rounded-2xl border border-white/[0.1]"
                 />
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <IconButton
@@ -4627,7 +4696,7 @@ export function TheaterWorkspace() {
 
               <div className="md:col-span-8 space-y-4">
                 {editingBookMeta ? (
-                  <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#2b3444] space-y-3">
+                  <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.1] space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <TextField
                         label="Title"
@@ -4663,7 +4732,7 @@ export function TheaterWorkspace() {
                       value={bookMetaDraft.synopsis}
                       onChange={(e) => setBookMetaDraft((p) => ({ ...p, synopsis: e.target.value }))}
                       placeholder="Synopsis"
-                      className="w-full p-3 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-white focus:border-[#14b8a6] focus:outline-none"
+                      className="w-full p-3 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-white focus:border-[#14b8a6] focus:outline-none"
                     />
                     <div className="flex justify-end gap-2">
                       <IconButton icon={<X />} title="Cancel" onClick={() => setEditingBookMeta(false)} />
@@ -4724,7 +4793,7 @@ export function TheaterWorkspace() {
                           mediaType: 'book',
                         })
                       }
-                      className="p-2 rounded-2xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6] cursor-pointer shrink-0 self-center"
+                      className="p-2 rounded-2xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6] cursor-pointer shrink-0 self-center"
                     >
                       <HexagonRadarPlot
                         categories={GRADE_CATEGORIES.book}
@@ -4758,7 +4827,7 @@ export function TheaterWorkspace() {
                                 'Cover updated'
                               )
                             }
-                            className="w-16 h-22 rounded-lg overflow-hidden border border-[#2b3444] hover:border-[#14b8a6] shrink-0 cursor-pointer"
+                            className="w-16 h-22 rounded-lg overflow-hidden border border-white/[0.1] hover:border-[#14b8a6] shrink-0 cursor-pointer"
                           >
                             <MediaThumb
                               src={proxyImageUrl(cov.url)}
@@ -4787,7 +4856,7 @@ export function TheaterWorkspace() {
                 return (
                   <div
                     key={ch.id || idx}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   >
                     <div
                       onClick={() => handlePlayBook(selectedBook, idx)}
@@ -4877,7 +4946,7 @@ export function TheaterWorkspace() {
                   return (
                     <div
                       key={chapterKey}
-                      className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                      className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2">
@@ -5018,7 +5087,7 @@ export function TheaterWorkspace() {
                           {scenes.map((sc: any, si: number) => (
                             <div
                               key={sc.id || si}
-                              className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                              className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
@@ -5110,7 +5179,7 @@ export function TheaterWorkspace() {
                       {painted.map(({ img, chapterKey, chTitle }) => (
                         <div
                           key={img.id || img.url}
-                          className="rounded-2xl bg-[#0f1217] border border-[#232a36] overflow-hidden flex flex-col"
+                          className="rounded-2xl bg-[#0d1016] border border-white/[0.07] overflow-hidden flex flex-col"
                         >
                           <MediaThumb
                             src={img.url}
@@ -5236,7 +5305,7 @@ export function TheaterWorkspace() {
                     return (
                       <div
                         key={chapterKey}
-                        className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2"
+                        className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-base font-semibold text-white truncate">
@@ -5329,7 +5398,7 @@ export function TheaterWorkspace() {
             if (e.target === e.currentTarget) setLightboxState(null);
           }}
         >
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#232a36] bg-[#0f1217] shrink-0">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.07] bg-[#0d1016] shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="text-base sm:text-lg font-semibold text-white truncate">
                 {activeLightboxItem.title}
@@ -5350,7 +5419,7 @@ export function TheaterWorkspace() {
                 href={activeLightboxItem.streamUrl}
                 download={activeLightboxItem.name || activeLightboxItem.title}
                 title="Download original"
-                className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:text-white"
+                className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:text-white"
               >
                 <Download className="w-5 h-5" />
               </a>
@@ -5414,8 +5483,8 @@ export function TheaterWorkspace() {
             </div>
 
             {lightboxMetaOpen && (
-              <aside className="w-full lg:w-[360px] border-t lg:border-t-0 lg:border-l border-[#232a36] bg-[#13171e] p-4 space-y-4 overflow-y-auto shrink-0 max-h-[38dvh] lg:max-h-none">
-                <div className="space-y-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+              <aside className="w-full lg:w-[360px] border-t lg:border-t-0 lg:border-l border-white/[0.07] bg-[#11141a] p-4 space-y-4 overflow-y-auto shrink-0 max-h-[38dvh] lg:max-h-none">
+                <div className="space-y-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <div className="text-base font-semibold text-white break-all">
                     {activeLightboxItem.name || activeLightboxItem.title}
                   </div>

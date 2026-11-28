@@ -293,7 +293,7 @@ export function ConnectedDevicesTab() {
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-xl bg-[#1b212b] border border-[#2b3444] flex items-center justify-center text-[#14b8a6] shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-[#1b212b] border border-white/[0.1] flex items-center justify-center text-[#14b8a6] shrink-0">
                         {device.type === 'adb' ? (
                           <Smartphone className="w-6 h-6" />
                         ) : (
@@ -352,7 +352,7 @@ export function ConnectedDevicesTab() {
                   </div>
 
                   {/* Folder */}
-                  <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm font-mono text-[#f4f6f9] truncate" title={device.schedulearrFolder}>
                       {device.schedulearrFolder}
                     </div>
@@ -360,7 +360,7 @@ export function ConnectedDevicesTab() {
 
                   {/* Telemetry */}
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center gap-2.5">
+                    <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center gap-2.5">
                       <HardDrive className="w-5 h-5 text-[#38bdf8] shrink-0" />
                       <div className="min-w-0">
                         <div className="text-sm text-[#7f8ba0]">Storage</div>
@@ -369,12 +369,12 @@ export function ConnectedDevicesTab() {
                             ? device.storageTotal
                               ? `${device.storageFree} / ${device.storageTotal}`
                               : device.storageFree
-                            : '—'}
+                            : 'â€”'}
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center gap-2.5">
+                    <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center gap-2.5">
                       <Battery className="w-5 h-5 text-[#22c55e] shrink-0" />
                       <div className="min-w-0">
                         <div className="text-sm text-[#7f8ba0]">Battery</div>
@@ -385,7 +385,7 @@ export function ConnectedDevicesTab() {
                               {device.isCharging && <Zap className="w-4 h-4 text-[#f59e0b]" />}
                             </>
                           ) : (
-                            '—'
+                            'â€”'
                           )}
                         </div>
                       </div>
@@ -394,7 +394,7 @@ export function ConnectedDevicesTab() {
                 </div>
 
                 {/* Footer Status */}
-                <div className="pt-3 border-t border-[#232a36] flex items-center justify-between text-sm">
+                <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between text-sm">
                   <span className="text-[#7f8ba0]">{device.type === 'adb' ? 'ADB' : 'Mount'}</span>
                   <Badge tone={device.isOnline ? 'ok' : 'neutral'}>
                     {device.isOnline ? 'Online' : 'Offline'}
@@ -429,7 +429,7 @@ export function ConnectedDevicesTab() {
                 <Card key={item.id} padding="sm" className="space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-11 h-11 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-center shrink-0">
                         {getMediaIcon(item.mediaType)}
                       </div>
                       <div className="min-w-0 flex-1 space-y-0.5">
@@ -594,7 +594,7 @@ export function ConnectedDevicesTab() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <span className="text-base font-medium text-[#f4f6f9]">Enabled</span>
               <Switch
                 checked={editingDevice.enabled !== false}

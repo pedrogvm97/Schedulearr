@@ -264,7 +264,7 @@ export function LocalDownloadsTab() {
             />
             <IconButton
               icon={sortOrder === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />}
-              title={sortOrder === 'asc' ? 'Ascending order — click to reverse' : 'Descending order — click to reverse'}
+              title={sortOrder === 'asc' ? 'Ascending order â€” click to reverse' : 'Descending order â€” click to reverse'}
               onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
             />
             <IconButton
@@ -310,7 +310,7 @@ export function LocalDownloadsTab() {
               <Card
                 key={item.id}
                 padding="sm"
-                className="hover:border-[#343f52] transition-colors"
+                className="hover:border-white/[0.15] transition-colors"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   {/* Left: Thumb + Metadata */}
@@ -319,7 +319,7 @@ export function LocalDownloadsTab() {
                       src={item.posterUrl ? proxyImageUrl(item.posterUrl) : ''}
                       alt={item.title}
                       fallback={getCategoryFallback(item.category)}
-                      className="w-14 h-14 rounded-xl shrink-0 border border-[#232a36]"
+                      className="w-14 h-14 rounded-xl shrink-0 border border-white/[0.07]"
                     />
 
                     <div className="min-w-0 flex-1 space-y-1">
@@ -373,7 +373,7 @@ export function LocalDownloadsTab() {
                       download={item.name}
                       title={`Download ${item.name}`}
                       aria-label={`Download ${item.name}`}
-                      className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg border bg-[#1b212b] border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-[#3c4960] transition-colors shrink-0 [&>svg]:w-5 [&>svg]:h-5"
+                      className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg border bg-[#1b212b] border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-white/[0.16] transition-colors shrink-0 [&>svg]:w-5 [&>svg]:h-5"
                     >
                       <Download />
                     </a>
@@ -441,7 +441,7 @@ export function LocalDownloadsTab() {
       >
         {previewVideo && (
           <div className="space-y-4">
-            <div className="w-full rounded-xl overflow-hidden bg-black border border-[#232a36]">
+            <div className="w-full rounded-xl overflow-hidden bg-black border border-white/[0.07]">
               <video
                 src={previewVideo.streamUrl}
                 controls

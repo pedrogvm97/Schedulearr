@@ -509,7 +509,7 @@ export function PhotosManager({
             rel="noreferrer"
             title={`Open ${immichInstance.name || 'Immich'}`}
             aria-label={`Open ${immichInstance.name || 'Immich'}`}
-            className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-[#3c4960] transition-colors shrink-0"
+            className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-white/[0.16] transition-colors shrink-0"
           >
             <ExternalLink className="w-[22px] h-[22px]" />
           </a>
@@ -559,7 +559,7 @@ export function PhotosManager({
                     type="button"
                     onClick={() => setLightboxIdx(idx)}
                     title={asset.title}
-                    className="group relative aspect-square rounded-xl overflow-hidden bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6]/65 transition-colors cursor-pointer text-left"
+                    className="group relative aspect-square rounded-xl overflow-hidden bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/65 transition-colors cursor-pointer text-left"
                   >
                     <MediaThumb
                       src={asset.posterUrl}
@@ -613,7 +613,7 @@ export function PhotosManager({
               <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-center text-[#14b8a6] shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-center text-[#14b8a6] shrink-0">
                       <Smartphone className="w-6 h-6" />
                     </div>
                     <div className="min-w-0">
@@ -672,7 +672,7 @@ export function PhotosManager({
                 </div>
 
                 {/* Real Storage Bar */}
-                <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+                <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="font-semibold text-[#cbd4e1]">Storage</span>
                     <span className="font-mono text-[#aeb8c9] tabular-nums">
@@ -746,7 +746,7 @@ export function PhotosManager({
 
                 {transferProgress && transferProgress.item ? (
                   <div className="space-y-3">
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                       <MediaThumb
                         src={transferProgress.item.thumbnailUrl}
                         alt={transferProgress.item.filename}
@@ -768,7 +768,7 @@ export function PhotosManager({
                         {transferProgress.steps.map((st: any) => (
                           <div
                             key={st.stepNumber}
-                            className="p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-between gap-2"
+                            className="p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-between gap-2"
                           >
                             <span className="text-sm font-medium text-[#cbd4e1] truncate">{st.name}</span>
                             <Badge
@@ -788,7 +788,7 @@ export function PhotosManager({
                     )}
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <span className="text-base text-[#cbd4e1]">
                       {backupSummary?.statusMessage || 'Idle'}
                     </span>
@@ -811,7 +811,7 @@ export function PhotosManager({
                   ].map((t) => (
                     <div
                       key={t.key}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                     >
                       <span className="text-base font-medium text-white">{t.label}</span>
                       <Switch
@@ -875,7 +875,7 @@ export function PhotosManager({
                 return (
                   <div
                     key={chk.id}
-                    className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center gap-3"
+                    className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center gap-3"
                   >
                     {icon}
                     <div className="min-w-0 flex-1">
@@ -901,7 +901,7 @@ export function PhotosManager({
                 {solveLogs.map((entry, idx) => (
                   <div
                     key={`${entry.step}-${idx}`}
-                    className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                    className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="text-base font-semibold text-white">{entry.step}</div>
@@ -937,7 +937,7 @@ export function PhotosManager({
             if (e.target === e.currentTarget) setLightboxIdx(null);
           }}
         >
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#232a36] bg-[#0f1217] shrink-0">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.07] bg-[#0d1016] shrink-0">
             <div className="min-w-0 flex-1">
               <div className="text-base sm:text-lg font-semibold text-white truncate">
                 {activeLightboxItem.title}
@@ -958,7 +958,7 @@ export function PhotosManager({
                 download={activeLightboxItem.name || activeLightboxItem.title}
                 title="Download original file"
                 aria-label="Download original file"
-                className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:text-white"
+                className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:text-white"
               >
                 <Download className="w-5 h-5" />
               </a>

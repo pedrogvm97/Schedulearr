@@ -72,7 +72,7 @@ export function InteractiveSearchDialog({
   return (
     <Modal open={open} onClose={onClose} title="Releases" size="xl" zIndexClass="z-[350]">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+        <div className="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
           <MediaThumb
             src={proxyImageUrl(item.poster)}
             alt={item.title}
@@ -120,7 +120,7 @@ export function InteractiveSearchDialog({
               return (
                 <div
                   key={`${rel.guid}-${i}`}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <div className="min-w-0 space-y-1.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2">

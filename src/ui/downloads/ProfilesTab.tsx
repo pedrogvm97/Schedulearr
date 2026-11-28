@@ -509,7 +509,7 @@ export function ProfilesTab() {
                   className={`inline-flex items-center gap-2 h-10 px-3.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#14b8a6]/18 border-[#14b8a6]/55 text-[#5eead4]'
-                      : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                      : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                   }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />
@@ -589,7 +589,7 @@ export function ProfilesTab() {
                   </div>
 
                   {/* Cutoff */}
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36] text-sm">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm">
                     <span className="text-[#aeb8c9]">Cutoff</span>
                     <span className="font-semibold text-[#f4f6f9]">{cutoffLabel}</span>
                   </div>
@@ -597,7 +597,7 @@ export function ProfilesTab() {
 
                 {/* Expandable Assigned Media */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between p-2.5 pl-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="flex items-center justify-between p-2.5 pl-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-[#cbd4e1]">Assigned</span>
                       {assignedMediaMap[profKey] && (
@@ -615,7 +615,7 @@ export function ProfilesTab() {
                   </div>
 
                   {isExpanded && (
-                    <div className="p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] max-h-56 overflow-y-auto space-y-1.5">
+                    <div className="p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07] max-h-56 overflow-y-auto space-y-1.5">
                       {loadingMediaKey === profKey ? (
                         <div className="flex justify-center py-4">
                           <Loader2 className="w-5 h-5 animate-spin text-[#14b8a6]" />
@@ -626,7 +626,7 @@ export function ProfilesTab() {
                         assigned.map((m: any) => (
                           <div
                             key={m.id}
-                            className="flex items-center justify-between gap-2 py-1.5 border-b border-[#232a36]/60 last:border-0 text-sm"
+                            className="flex items-center justify-between gap-2 py-1.5 border-b border-white/[0.07]/60 last:border-0 text-sm"
                           >
                             <span className="text-[#f4f6f9] truncate">{m.title}</span>
                             {m.year && (
@@ -714,7 +714,7 @@ export function ProfilesTab() {
                     className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
                       selected
                         ? 'bg-[#14b8a6]/15 border-[#14b8a6]/55 text-[#f4f6f9]'
-                        : 'bg-[#0f1217] border-[#232a36] text-[#aeb8c9] hover:border-[#343f52]'
+                        : 'bg-[#0d1016] border-white/[0.07] text-[#aeb8c9] hover:border-white/[0.15]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -736,7 +736,7 @@ export function ProfilesTab() {
               onChange={(v) => setDraftCutoff(Number(v))}
               options={cutoffOptions}
             />
-            <div className="flex items-center justify-between h-11 px-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex items-center justify-between h-11 px-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <span className="text-base font-medium text-[#f4f6f9]">Upgrades</span>
               <Switch
                 checked={draftUpgradeAllowed}
@@ -770,7 +770,7 @@ export function ProfilesTab() {
                 return (
                   <div
                     key={group.label}
-                    className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5"
+                    className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5"
                   >
                     <div className="flex items-center justify-between">
                       <TextButton
@@ -812,7 +812,7 @@ export function ProfilesTab() {
                   {availableFormats.map((f: any) => (
                     <div
                       key={f.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                     >
                       <span className="text-base font-medium text-[#f4f6f9] truncate">{f.name}</span>
                       <NumberField

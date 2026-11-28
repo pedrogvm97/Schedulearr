@@ -674,7 +674,7 @@ export function LiveTvPlayer({
         <div
           ref={stageRef}
           onMouseMove={bumpOsd}
-          className={`${showSidebar ? 'lg:col-span-8' : 'lg:col-span-12'} relative rounded-2xl bg-black border border-[#232a36] overflow-hidden min-h-[300px] sm:min-h-[480px] lg:h-[calc(100dvh-220px)] flex flex-col justify-center`}
+          className={`${showSidebar ? 'lg:col-span-8' : 'lg:col-span-12'} relative rounded-2xl bg-black border border-white/[0.07] overflow-hidden min-h-[300px] sm:min-h-[480px] lg:h-[calc(100dvh-220px)] flex flex-col justify-center`}
         >
           {!currentChannel ? (
             <div className="p-6 text-center space-y-5">
@@ -763,8 +763,8 @@ export function LiveTvPlayer({
 
               {/* Channel Schedule Side Overlay */}
               {osdGuideOpen && (
-                <div className="absolute right-0 top-16 bottom-20 w-80 max-w-[90%] bg-[#0f1217]/95 border-l border-[#232a36] p-3.5 overflow-y-auto z-20 space-y-2">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#232a36]">
+                <div className="absolute right-0 top-16 bottom-20 w-80 max-w-[90%] bg-[#0d1016]/95 border-l border-white/[0.07] p-3.5 overflow-y-auto z-20 space-y-2">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/[0.07]">
                     <span className="text-base font-semibold text-white">Schedule</span>
                     <IconButton icon={<X />} title="Close" size="sm" variant="ghost" onClick={() => setOsdGuideOpen(false)} />
                   </div>
@@ -777,11 +777,11 @@ export function LiveTvPlayer({
                         const e = safeDate(p.end_time)?.getTime() || 0;
                         setRecordTarget({ channel: currentChannel, program: p, isLive: s <= nowMs && nowMs < e });
                       }}
-                      className="w-full text-left p-2.5 rounded-xl bg-[#13171e] border border-[#232a36] hover:border-[#14b8a6] cursor-pointer"
+                      className="w-full text-left p-2.5 rounded-xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6] cursor-pointer"
                     >
                       <div className="text-sm font-semibold text-white truncate">{p.title}</div>
                       <div className="text-sm text-[#7f8ba0] tabular-nums">
-                        {safeDate(p.start_time)?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
+                        {safeDate(p.start_time)?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} â€“{' '}
                         {safeDate(p.end_time)?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </div>
                     </button>
@@ -799,7 +799,7 @@ export function LiveTvPlayer({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     {currentChannel.logo && (
-                      <img src={currentChannel.logo} alt="" className="w-11 h-11 rounded-lg object-contain bg-[#13171e] p-1 shrink-0" />
+                      <img src={currentChannel.logo} alt="" className="w-11 h-11 rounded-lg object-contain bg-[#11141a] p-1 shrink-0" />
                     )}
                     <div className="min-w-0">
                       <div className="text-lg font-semibold text-white truncate">{currentChannel.cleanName || currentChannel.name}</div>
@@ -827,8 +827,8 @@ export function LiveTvPlayer({
 
         {/* Zapping Guide Sidebar */}
         {showSidebar && (
-          <div className="lg:col-span-4 rounded-2xl bg-[#13171e] border border-[#232a36] flex flex-col lg:h-[calc(100dvh-220px)] max-h-[640px] lg:max-h-none overflow-hidden">
-            <div className="p-3.5 border-b border-[#232a36] space-y-2.5 bg-[#0f1217]">
+          <div className="lg:col-span-4 rounded-2xl bg-[#11141a] border border-white/[0.07] flex flex-col lg:h-[calc(100dvh-220px)] max-h-[640px] lg:max-h-none overflow-hidden">
+            <div className="p-3.5 border-b border-white/[0.07] space-y-2.5 bg-[#0d1016]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-base font-semibold text-white">Channels</span>
@@ -894,7 +894,7 @@ export function LiveTvPlayer({
                       setContextMenu({ x, y, channel: ch });
                     }}
                     className={`rounded-xl border transition-colors ${
-                      isActive ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55' : 'bg-[#0f1217] border-[#232a36] hover:border-[#343f52]'
+                      isActive ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55' : 'bg-[#0d1016] border-white/[0.07] hover:border-white/[0.15]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 p-2.5">
@@ -904,7 +904,7 @@ export function LiveTvPlayer({
                         className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
                       >
                         {ch.logo ? (
-                          <img src={ch.logo} alt="" className="w-10 h-10 rounded-lg object-contain bg-[#13171e] p-1 shrink-0" />
+                          <img src={ch.logo} alt="" className="w-10 h-10 rounded-lg object-contain bg-[#11141a] p-1 shrink-0" />
                         ) : (
                           <div className="w-10 h-10 rounded-lg bg-[#1b212b] flex items-center justify-center text-[#7f8ba0] shrink-0">
                             <Radio className="w-5 h-5" />
@@ -935,7 +935,7 @@ export function LiveTvPlayer({
                     </div>
 
                     {expanded && (
-                      <div className="px-2.5 pb-2.5 pt-1 border-t border-[#232a36] space-y-1">
+                      <div className="px-2.5 pb-2.5 pt-1 border-t border-white/[0.07] space-y-1">
                         {info.progs.slice(0, 5).map((p, i) => (
                           <button
                             key={p.id || i}
@@ -945,7 +945,7 @@ export function LiveTvPlayer({
                               const e = safeDate(p.end_time)?.getTime() || 0;
                               setRecordTarget({ channel: ch, program: p, isLive: s <= nowMs && nowMs < e });
                             }}
-                            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#13171e] hover:bg-[#1b212b] text-left cursor-pointer"
+                            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#11141a] hover:bg-[#1b212b] text-left cursor-pointer"
                           >
                             <span className="text-sm text-white truncate">{p.title}</span>
                             <span className="text-sm font-mono text-[#7f8ba0] shrink-0">
@@ -976,7 +976,7 @@ export function LiveTvPlayer({
       {contextMenu && (
         <div
           style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed z-[360] w-52 rounded-xl bg-[#13171e] border border-[#2b3444] shadow-2xl p-1.5 space-y-1"
+          className="fixed z-[360] w-52 rounded-xl bg-[#11141a] border border-white/[0.1] shadow-2xl p-1.5 space-y-1"
         >
           <button
             type="button"
@@ -1017,7 +1017,7 @@ export function LiveTvPlayer({
       {/* Lists & Providers Filter Modal */}
       <Modal open={listsModalOpen} onClose={() => setListsModalOpen(false)} title="Lists" size="md" zIndexClass="z-[350]">
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <span className="text-base font-medium text-white">Full List ({channels.length})</span>
             <Switch
               checked={!hideFullList}
@@ -1035,7 +1035,7 @@ export function LiveTvPlayer({
               {shortlists.map((sl) => {
                 const enabled = !disabledShortlistIds.includes(sl.id);
                 return (
-                  <div key={sl.id} className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div key={sl.id} className="flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <span className="text-base text-white truncate">{sl.name} ({sl.channelIds.length})</span>
                     <Switch
                       checked={enabled}
@@ -1060,7 +1060,7 @@ export function LiveTvPlayer({
               {providers.map((p) => {
                 const enabled = !disabledLibIds.includes(p.id);
                 return (
-                  <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div key={p.id} className="flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <span className="text-base text-white truncate">{p.name}</span>
                     <Switch
                       checked={enabled}
@@ -1110,7 +1110,7 @@ export function LiveTvPlayer({
                   return e > baseStart && s < baseEnd;
                 });
                 return (
-                  <div key={ch.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div key={ch.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <button
                       type="button"
                       onClick={() => {
@@ -1119,12 +1119,12 @@ export function LiveTvPlayer({
                       }}
                       className="md:col-span-3 flex items-center gap-2.5 text-left cursor-pointer min-w-0"
                     >
-                      {ch.logo && <img src={ch.logo} alt="" className="w-9 h-9 rounded-lg object-contain bg-[#13171e] p-1 shrink-0" />}
+                      {ch.logo && <img src={ch.logo} alt="" className="w-9 h-9 rounded-lg object-contain bg-[#11141a] p-1 shrink-0" />}
                       <span className="text-base font-semibold text-white truncate">{ch.cleanName || ch.name}</span>
                     </button>
                     <div className="md:col-span-9 flex gap-2 overflow-x-auto pb-1">
                       {progs.length === 0 ? (
-                        <span className="text-sm text-[#7f8ba0] self-center">—</span>
+                        <span className="text-sm text-[#7f8ba0] self-center">â€”</span>
                       ) : (
                         progs.map((p, i) => {
                           const s = safeDate(p.start_time)?.getTime() || 0;
@@ -1145,7 +1145,7 @@ export function LiveTvPlayer({
                               className={`min-w-[180px] max-w-[240px] p-2.5 rounded-xl border text-left shrink-0 cursor-pointer ${
                                 isLive
                                   ? 'bg-[#14b8a6]/18 border-[#14b8a6]/55 text-white'
-                                  : 'bg-[#13171e] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                                  : 'bg-[#11141a] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                               }`}
                             >
                               <div className="text-sm font-semibold truncate">{p.title}</div>
@@ -1191,7 +1191,7 @@ export function LiveTvPlayer({
       >
         {recordTarget && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1">
+            <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1">
               <div className="flex items-center gap-2">
                 <Badge tone={recordTarget.isLive ? 'danger' : 'warn'}>{recordTarget.isLive ? 'LIVE' : 'Scheduled'}</Badge>
                 <span className="text-base font-semibold text-white truncate">
@@ -1234,7 +1234,7 @@ export function LiveTvPlayer({
                   className={`w-full flex items-center justify-between p-3 rounded-xl border cursor-pointer ${
                     recDestinations.includes('device')
                       ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                      : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1]'
+                      : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -1258,7 +1258,7 @@ export function LiveTvPlayer({
                       className={`w-full flex items-center justify-between p-3 rounded-xl border cursor-pointer ${
                         selected
                           ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                          : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1]'
+                          : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1]'
                       }`}
                     >
                       <div className="min-w-0 text-left">
@@ -1272,7 +1272,7 @@ export function LiveTvPlayer({
               </div>
 
               {folderBrowserOpen && (
-                <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#2b3444] space-y-3">
+                <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.1] space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-mono text-[#aeb8c9] truncate">{browserPath || '/'}</span>
                     <div className="flex gap-1.5">

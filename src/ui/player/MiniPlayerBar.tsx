@@ -69,8 +69,8 @@ export function MiniPlayerBar() {
   return (
     <>
       {queueOpen && (
-        <div className="fixed right-3 bottom-[148px] sm:bottom-[92px] z-[190] w-[calc(100vw-24px)] sm:w-[400px] max-h-[55dvh] rounded-2xl bg-[#13171e] border border-[#2b3444] shadow-2xl flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#232a36] bg-[#0f1217]">
+        <div className="fixed right-3 bottom-[148px] sm:bottom-[92px] z-[190] w-[calc(100vw-24px)] sm:w-[400px] max-h-[55dvh] rounded-2xl bg-[#11141a] border border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.07] bg-[#0d1016]">
             <div className="flex items-center gap-2">
               <span className="text-base font-semibold text-white">Queue</span>
               <Badge tone="accent">{queue.length}</Badge>
@@ -117,7 +117,7 @@ export function MiniPlayerBar() {
         </div>
       )}
 
-      <div className="fixed left-0 sm:left-[76px] right-0 bottom-16 sm:bottom-0 z-[180] bg-[#0f1217]/96 backdrop-blur-md border-t border-[#232a36]">
+      <div className="fixed left-0 sm:left-[var(--nav-width,68px)] right-0 bottom-15 sm:bottom-0 z-[180] bg-[#0c0e12]/96 backdrop-blur-md border-t border-white/[0.08] transition-[left] duration-200">
         {/* Top thin seekbar */}
         <div
           className="h-1.5 w-full bg-[#1b212b] cursor-pointer group"
@@ -144,7 +144,7 @@ export function MiniPlayerBar() {
                 src={cover}
                 alt={playingAudio.title}
                 fallback={isAudiobook ? <BookOpen /> : <Disc />}
-                className="w-12 h-12 rounded-xl border border-[#2b3444]"
+                className="w-12 h-12 rounded-xl border border-white/[0.1]"
               />
             </button>
             <div className="min-w-0 flex-1">

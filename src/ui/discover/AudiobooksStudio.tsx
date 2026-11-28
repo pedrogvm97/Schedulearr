@@ -1466,11 +1466,11 @@ export function AudiobooksStudio({
               {filteredBooks.map((book) => {
                 const totalCh = Math.max(1, book.chapters.length || book.dbBook?.total_chapters || 0);
                 return (
-                  <Card key={book.bookKey} padding="sm" className="flex flex-col gap-3 hover:border-[#343f52] transition-colors">
+                  <Card key={book.bookKey} padding="sm" className="flex flex-col gap-3 hover:border-white/[0.15] transition-colors">
                     <button
                       type="button"
                       onClick={() => openBookModal(book, 'book')}
-                      className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#0f1217] border border-[#232a36] cursor-pointer text-left"
+                      className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#0d1016] border border-white/[0.07] cursor-pointer text-left"
                       title={book.title}
                     >
                       <MediaThumb
@@ -1534,7 +1534,7 @@ export function AudiobooksStudio({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#232a36]">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.07]">
                       <IconButton
                         icon={<BookOpen />}
                         title="Open Book Details"
@@ -1607,7 +1607,7 @@ export function AudiobooksStudio({
                   <Card key={col.id} className="space-y-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="grid grid-cols-2 gap-1 w-16 h-16 rounded-xl overflow-hidden bg-[#0f1217] border border-[#232a36] shrink-0">
+                        <div className="grid grid-cols-2 gap-1 w-16 h-16 rounded-xl overflow-hidden bg-[#0d1016] border border-white/[0.07] shrink-0">
                           {colBooks.slice(0, 4).map((b) => (
                             <MediaThumb
                               key={b.bookKey}
@@ -1649,7 +1649,7 @@ export function AudiobooksStudio({
                       {colBooks.map((b, idx) => (
                         <div
                           key={b.bookKey}
-                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                         >
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <Badge tone="neutral">#{idx + 1}</Badge>
@@ -1733,7 +1733,7 @@ export function AudiobooksStudio({
                 {renamePreviews.map((p, idx) => (
                   <div
                     key={`${p.oldPath}-${idx}`}
-                    className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1 space-y-1 font-mono text-sm">
                       <div className="text-[#aeb8c9] break-all">{p.oldFileName}</div>
@@ -1941,7 +1941,7 @@ export function AudiobooksStudio({
                   href="/settings?subtopic=ai"
                   title="Configure AI providers and API keys"
                   aria-label="Configure AI providers and API keys"
-                  className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
+                  className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
                 >
                   <Settings className="w-[22px] h-[22px]" />
                 </Link>
@@ -1982,7 +1982,7 @@ export function AudiobooksStudio({
               ].map((st) => (
                 <div
                   key={st.key}
-                  className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <span className="text-base font-semibold text-white">{st.label}</span>
                   <Switch
@@ -2020,7 +2020,7 @@ export function AudiobooksStudio({
             ].map((prov) => (
               <div
                 key={prov.key}
-                className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]"
               >
                 <span className="text-base font-semibold text-white">{prov.label}</span>
                 <Switch
@@ -2140,7 +2140,7 @@ export function AudiobooksStudio({
                           className={`w-28 shrink-0 rounded-xl overflow-hidden border transition-colors cursor-pointer ${
                             selected
                               ? 'border-[#14b8a6] ring-2 ring-[#14b8a6]/40'
-                              : 'border-[#232a36] hover:border-[#3c4960]'
+                              : 'border-white/[0.07] hover:border-white/[0.16]'
                           }`}
                         >
                           <MediaThumb
@@ -2149,7 +2149,7 @@ export function AudiobooksStudio({
                             fallback={<BookOpen />}
                             className="w-full aspect-[3/4]"
                           />
-                          <div className="p-1.5 text-sm text-[#cbd4e1] truncate bg-[#0f1217]">
+                          <div className="p-1.5 text-sm text-[#cbd4e1] truncate bg-[#0d1016]">
                             {c.label}
                           </div>
                         </button>
@@ -2233,7 +2233,7 @@ export function AudiobooksStudio({
                       rows={4}
                       value={metaDraft.synopsis}
                       onChange={(e) => setMetaDraft((p) => ({ ...p, synopsis: e.target.value }))}
-                      className="w-full p-3 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-white focus:border-[#14b8a6] focus:outline-none"
+                      className="w-full p-3 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-white focus:border-[#14b8a6] focus:outline-none"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -2242,7 +2242,7 @@ export function AudiobooksStudio({
                       rows={4}
                       value={metaDraft.authorBio}
                       onChange={(e) => setMetaDraft((p) => ({ ...p, authorBio: e.target.value }))}
-                      className="w-full p-3 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-white focus:border-[#14b8a6] focus:outline-none"
+                      className="w-full p-3 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-white focus:border-[#14b8a6] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -2263,7 +2263,7 @@ export function AudiobooksStudio({
                     return (
                       <div
                         key={ch.chapterKey}
-                        className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <Badge tone="neutral">#{ch.index}</Badge>
@@ -2520,14 +2520,14 @@ export function AudiobooksStudio({
                           )}
 
                           {isExpanded && (
-                            <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1 pt-2 border-t border-[#232a36]">
+                            <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1 pt-2 border-t border-white/[0.07]">
                               {lines.length === 0 ? (
                                 <div className="text-sm text-[#7f8ba0] py-2">0 lines</div>
                               ) : (
                                 lines.slice(0, 150).map((line, lIdx) => (
                                   <div
                                     key={lIdx}
-                                    className="flex items-start justify-between gap-2 p-2 rounded-lg bg-[#0f1217] border border-[#232a36]"
+                                    className="flex items-start justify-between gap-2 p-2 rounded-lg bg-[#0d1016] border border-white/[0.07]"
                                   >
                                     <div className="flex items-baseline gap-2.5 min-w-0 flex-1 text-base text-[#e5ebf3]">
                                       <span className="text-sm font-mono text-[#7f8ba0] tabular-nums shrink-0">
@@ -2680,7 +2680,7 @@ export function AudiobooksStudio({
                           </div>
 
                           {isExpanded && (
-                            <div className="space-y-3 pt-2 border-t border-[#232a36]">
+                            <div className="space-y-3 pt-2 border-t border-white/[0.07]">
                               {scenes.length === 0 ? (
                                 <div className="text-sm text-[#7f8ba0] py-2">0 scenes</div>
                               ) : (
@@ -2689,7 +2689,7 @@ export function AudiobooksStudio({
                                   return (
                                     <div
                                       key={sc.id || sIdx}
-                                      className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5"
+                                      className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5"
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex items-center gap-2 min-w-0">
@@ -2760,7 +2760,7 @@ export function AudiobooksStudio({
                                         onChange={(e) =>
                                           setPromptDrafts((p) => ({ ...p, [sc.id]: e.target.value }))
                                         }
-                                        className="w-full p-3 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-sm text-[#e5ebf3] focus:border-[#14b8a6] focus:outline-none"
+                                        className="w-full p-3 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-sm text-[#e5ebf3] focus:border-[#14b8a6] focus:outline-none"
                                       />
                                     </div>
                                   );
@@ -2915,7 +2915,7 @@ export function AudiobooksStudio({
                               {portfolio.characters.map((char) => (
                                 <div
                                   key={char.id}
-                                  className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5"
+                                  className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5"
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-center gap-3 min-w-0">
@@ -2981,7 +2981,7 @@ export function AudiobooksStudio({
                               {portfolio.locations.map((loc) => (
                                 <div
                                   key={loc.id}
-                                  className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5"
+                                  className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5"
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-center gap-3 min-w-0">
@@ -3056,7 +3056,7 @@ export function AudiobooksStudio({
                             key={`${img.imageId || img.url}-${idx}`}
                             type="button"
                             onClick={() => openLightboxAt(idx)}
-                            className="group rounded-xl overflow-hidden bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/65 transition-colors cursor-pointer text-left"
+                            className="group rounded-xl overflow-hidden bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/65 transition-colors cursor-pointer text-left"
                           >
                             <MediaThumb
                               src={img.url}
@@ -3112,7 +3112,7 @@ export function AudiobooksStudio({
                                 return (
                                   <div
                                     key={sc.id || sIdx}
-                                    className="rounded-xl overflow-hidden bg-[#0f1217] border border-[#232a36] flex flex-col"
+                                    className="rounded-xl overflow-hidden bg-[#0d1016] border border-white/[0.07] flex flex-col"
                                   >
                                     {hasRaster ? (
                                       <button
@@ -3128,7 +3128,7 @@ export function AudiobooksStudio({
                                         />
                                       </button>
                                     ) : (
-                                      <div className="w-full aspect-video bg-[#13171e] flex items-center justify-center text-[#7f8ba0]">
+                                      <div className="w-full aspect-video bg-[#11141a] flex items-center justify-center text-[#7f8ba0]">
                                         <ImageIcon className="w-8 h-8" />
                                       </div>
                                     )}
@@ -3360,7 +3360,7 @@ export function AudiobooksStudio({
                           )}
 
                           {isExpanded && (
-                            <div className="space-y-3 pt-2 border-t border-[#232a36]">
+                            <div className="space-y-3 pt-2 border-t border-white/[0.07]">
                               {activeUrl && (
                                 <audio controls src={activeUrl} className="w-full h-11" />
                               )}
@@ -3392,7 +3392,7 @@ export function AudiobooksStudio({
                                       return (
                                         <div
                                           key={presetKey}
-                                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                                         >
                                           <div className="flex items-center gap-2 min-w-0">
                                             <span className="text-base font-medium text-white truncate">
@@ -3514,7 +3514,7 @@ export function AudiobooksStudio({
                   return (
                     <div
                       key={bk}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Badge tone="neutral">#{idx + 1}</Badge>
@@ -3590,7 +3590,7 @@ export function AudiobooksStudio({
                       className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
                         included
                           ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                          : 'bg-[#0f1217] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                          : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                       }`}
                     >
                       <div className="min-w-0">

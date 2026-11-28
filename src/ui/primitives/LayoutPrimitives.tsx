@@ -19,7 +19,7 @@ export interface IconTabsProps {
 }
 
 /**
- * Horizontal pure-symbol tab bar with large legible icons, count badges, and tooltips.
+ * Ultra-minimal borderless underline icon tabs (zero heavy box chrome).
  */
 export function IconTabs({ items, activeId, onChange, className }: IconTabsProps) {
   const visible = items.filter((i) => !i.hidden);
@@ -27,7 +27,7 @@ export function IconTabs({ items, activeId, onChange, className }: IconTabsProps
     <div
       role="tablist"
       className={cn(
-        'inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-[#0f1217] border border-[#232a36] overflow-x-auto hide-scrollbar max-w-full',
+        'inline-flex items-center gap-1 overflow-x-auto hide-scrollbar max-w-full',
         className
       )}
     >
@@ -43,24 +43,25 @@ export function IconTabs({ items, activeId, onChange, className }: IconTabsProps
             title={item.title}
             onClick={() => onChange(item.id)}
             className={cn(
-              'relative inline-flex items-center justify-center gap-2 h-11 min-w-12 px-3.5 rounded-lg border transition-colors cursor-pointer shrink-0 select-none',
-              '[&>svg]:w-[22px] [&>svg]:h-[22px]',
+              'relative inline-flex items-center justify-center gap-1.5 h-10 min-w-11 px-3 rounded-lg transition-colors cursor-pointer shrink-0 select-none',
+              '[&>svg]:w-[21px] [&>svg]:h-[21px]',
               active
-                ? 'bg-[#14b8a6]/18 border-[#14b8a6]/50 text-[#5eead4]'
-                : 'bg-transparent border-transparent text-[#aeb8c9] hover:bg-[#1b212b] hover:text-white'
+                ? 'bg-white/[0.08] text-[#f2f4f8]'
+                : 'text-[#8794a8] hover:bg-white/[0.04] hover:text-[#e5ebf3]'
             )}
           >
             {item.icon}
             {item.badge !== undefined && item.badge !== null && item.badge !== '' && (
               <span
                 className={cn(
-                  'min-w-[22px] h-[22px] px-1.5 rounded-md text-xs font-semibold tabular-nums inline-flex items-center justify-center',
-                  active ? 'bg-[#14b8a6] text-[#071312]' : 'bg-[#232b38] text-[#dce3ee]'
+                  'min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold tabular-nums inline-flex items-center justify-center',
+                  active ? 'bg-[#14b8a6] text-[#061211]' : 'bg-white/[0.08] text-[#aeb8c9]'
                 )}
               >
                 {item.badge}
               </span>
             )}
+            {active && <span className="absolute bottom-0 left-2.5 right-2.5 h-[2px] rounded-full bg-[#14b8a6]" />}
           </button>
         );
       })}
@@ -80,7 +81,7 @@ export function Card({ children, className, padding = 'md' }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-2xl bg-[#13171e] border border-[#232a36]',
+        'rounded-xl bg-[#11141a] border border-white/[0.07]',
         pad,
         className
       )}
@@ -92,35 +93,50 @@ export function Card({ children, className, padding = 'md' }: CardProps) {
 
 export type BadgeTone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger' | 'info';
 
-const TONE_CLS: Record<BadgeTone, string> = {
-  neutral: 'bg-[#1b212b] border-[#2b3444] text-[#cbd4e1]',
-  accent: 'bg-[#14b8a6]/15 border-[#14b8a6]/40 text-[#5eead4]',
-  ok: 'bg-[#22c55e]/15 border-[#22c55e]/40 text-[#86efac]',
-  warn: 'bg-[#f59e0b]/15 border-[#f59e0b]/40 text-[#fcd34d]',
-  danger: 'bg-[#ef4444]/15 border-[#ef4444]/40 text-[#fca5a5]',
-  info: 'bg-[#38bdf8]/15 border-[#38bdf8]/40 text-[#7dd3fc]',
+const DOT_COLOR: Record<BadgeTone, string> = {
+  neutral: 'bg-[#7f8ba0]',
+  accent: 'bg-[#14b8a6]',
+  ok: 'bg-[#22c55e]',
+  warn: 'bg-[#f59e0b]',
+  danger: 'bg-[#ef4444]',
+  info: 'bg-[#38bdf8]',
 };
 
+const TEXT_COLOR: Record<BadgeTone, string> = {
+  neutral: 'text-[#aeb8c9]',
+  accent: 'text-[#5eead4]',
+  ok: 'text-[#86efac]',
+  warn: 'text-[#fcd34d]',
+  danger: 'text-[#fca5a5]',
+  info: 'text-[#7dd3fc]',
+};
+
+/**
+ * Minimal quiet tag (no heavy colored border boxes).
+ */
 export function Badge({
   children,
   tone = 'neutral',
   title,
+  dot = false,
   className,
 }: {
   children: React.ReactNode;
   tone?: BadgeTone;
   title?: string;
+  dot?: boolean;
   className?: string;
 }) {
   return (
     <span
       title={title}
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-sm font-semibold tabular-nums leading-none whitespace-nowrap',
-        TONE_CLS[tone],
+        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.05] text-sm font-medium tabular-nums leading-snug whitespace-nowrap',
+        TEXT_COLOR[tone],
         className
       )}
     >
+      {dot && <span className={cn('w-2 h-2 rounded-full shrink-0', DOT_COLOR[tone])} />}
       {children}
     </span>
   );
@@ -140,14 +156,14 @@ export function ProgressBar({
   const clamped = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   const fill = {
     accent: 'bg-[#14b8a6]',
-    ok: 'bg-[#22c55e]',
+    ok: 'bg-[#14b8a6]',
     warn: 'bg-[#f59e0b]',
     danger: 'bg-[#ef4444]',
-    info: 'bg-[#38bdf8]',
+    info: 'bg-[#14b8a6]',
   }[tone];
-  const h = height === 'sm' ? 'h-1.5' : height === 'lg' ? 'h-3.5' : 'h-2.5';
+  const h = height === 'sm' ? 'h-1' : height === 'lg' ? 'h-2.5' : 'h-1.5';
   return (
-    <div className={cn('w-full rounded-full bg-[#1b212b] overflow-hidden', h, className)}>
+    <div className={cn('w-full rounded-full bg-white/[0.08] overflow-hidden', h, className)}>
       <div className={cn('h-full rounded-full transition-all duration-300', fill)} style={{ width: `${clamped}%` }} />
     </div>
   );
@@ -155,29 +171,44 @@ export function ProgressBar({
 
 export function PageHeader({
   title,
+  subtitle,
   tabs,
   actions,
   className,
 }: {
   title: string;
+  subtitle?: string;
   tabs?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
 }) {
+  const hasControls = Boolean(tabs || actions);
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#232a36]',
+        hasControls ? 'flex' : 'hidden sm:flex',
+        'flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-white/[0.07] min-w-0 max-w-full',
         className
       )}
     >
-      <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f4f6f9]">
-          {title}
-        </h1>
+      <div className={cn(tabs ? 'flex' : 'hidden sm:flex', 'flex-wrap items-center gap-3 min-w-0')}>
+        <div className="hidden sm:flex items-baseline gap-2.5 min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#f2f4f8] truncate">
+            {title}
+          </h1>
+          {subtitle && (
+            <span className="text-base font-medium text-[#657185] truncate">
+              / {subtitle}
+            </span>
+          )}
+        </div>
         {tabs}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full w-full sm:w-auto justify-end">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
@@ -196,14 +227,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-4 py-14 px-6 rounded-2xl bg-[#13171e] border border-[#232a36] text-center',
+        'flex flex-col items-center justify-center gap-3.5 py-16 px-6 text-center',
         className
       )}
     >
-      <div className="w-16 h-16 rounded-2xl bg-[#1b212b] border border-[#2b3444] flex items-center justify-center text-[#aeb8c9] [&>svg]:w-8 [&>svg]:h-8">
+      <div className="w-14 h-14 rounded-2xl bg-white/[0.04] flex items-center justify-center text-[#7b879c] [&>svg]:w-7 [&>svg]:h-7">
         {icon}
       </div>
-      <div className="text-lg font-semibold text-[#cbd4e1]">{title}</div>
+      <div className="text-base font-medium text-[#95a1b5]">{title}</div>
       {action}
     </div>
   );
@@ -226,7 +257,7 @@ export function MediaThumb({
     return (
       <div
         className={cn(
-          'flex items-center justify-center bg-[#1b212b] text-[#7f8ba0] [&>svg]:w-8 [&>svg]:h-8',
+          'flex items-center justify-center bg-[#171b23] text-[#657185] [&>svg]:w-7 [&>svg]:h-7',
           className
         )}
       >
@@ -241,7 +272,7 @@ export function MediaThumb({
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={cn('object-cover bg-[#1b212b]', className)}
+      className={cn('object-cover bg-[#171b23]', className)}
     />
   );
 }

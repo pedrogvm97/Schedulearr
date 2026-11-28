@@ -217,7 +217,7 @@ export function LibraryExplorerModal({
                     <div
                       key={p.ratingKey || p.id || i}
                       onClick={() => setSelectedMedia(p.arrMatch ? { ...p.arrMatch, type: isMovie ? 'movie' : 'series' } : { ...p, type: isMovie ? 'movie' : 'series' })}
-                      className="rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden cursor-pointer flex flex-col"
+                      className="rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden cursor-pointer flex flex-col"
                     >
                       <MediaThumb
                         src={proxyImageUrl(p.posterUrl || p.thumb)}
@@ -251,7 +251,7 @@ export function LibraryExplorerModal({
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {arrResults.map((r, i) => (
-                <div key={r.tmdbId || r.tvdbId || i} className="rounded-xl bg-[#0f1217] border border-[#232a36] overflow-hidden flex flex-col">
+                <div key={r.tmdbId || r.tvdbId || i} className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden flex flex-col">
                   <MediaThumb
                     src={proxyImageUrl(r.remotePoster || r.poster)}
                     alt={r.title}

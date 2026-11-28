@@ -351,7 +351,7 @@ export function ManageLibrariesDialog({
 
           {/* Plex Import Drawer */}
           {showPlexDrawer && (
-            <Card padding="sm" className="bg-[#0f1217] space-y-2.5">
+            <Card padding="sm" className="bg-[#0d1016] space-y-2.5">
               <div className="text-base font-semibold text-white">Plex</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(sources?.plex || []).map((sec: any, idx: number) => {
@@ -362,7 +362,7 @@ export function ManageLibrariesDialog({
                   return (
                     <div
                       key={sec.id || idx}
-                      className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#13171e] border border-[#232a36]"
+                      className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#11141a] border border-white/[0.07]"
                     >
                       <div className="min-w-0">
                         <div className="text-base font-semibold text-white truncate">{sec.title || sec.name}</div>
@@ -389,7 +389,7 @@ export function ManageLibrariesDialog({
 
           {/* Create Library Form */}
           {showAddForm && (
-            <Card className="bg-[#0f1217] space-y-4">
+            <Card className="bg-[#0d1016] space-y-4">
               <TextField label="Name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Movies" />
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -505,7 +505,7 @@ export function ManageLibrariesDialog({
             {filteredLibraries.map((lib) => {
               const isEditing = editingId === lib.id;
               return (
-                <div key={lib.id} className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-3">
+                <div key={lib.id} className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                   {isEditing ? (
                     <div className="space-y-3">
                       <TextField label="Name" value={editName} onChange={(e) => setEditName(e.target.value)} />
@@ -644,7 +644,7 @@ export function ManageLibrariesDialog({
       >
         <div className="space-y-4">
           <div className="text-lg font-semibold text-white">{deletingLib?.name}</div>
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <span className="text-base text-[#cbd4e1]">AI Data</span>
             <Switch checked={deleteGenerated} onChange={setDeleteGenerated} title="Also delete generated AI assets" />
           </div>

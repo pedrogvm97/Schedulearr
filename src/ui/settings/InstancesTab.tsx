@@ -769,7 +769,7 @@ export function InstancesTab({
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder={keyPlaceholder}
-                  className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none min-w-0"
+                  className="w-full h-10 px-3 rounded-lg bg-white/[0.04] border border-white/[0.08] text-base text-[#f2f4f8] placeholder:text-[#657185] focus:border-[#14b8a6]/70 focus:outline-none min-w-0"
                 />
                 <IconButton
                   icon={showKey ? <EyeOff /> : <Eye />}
@@ -782,7 +782,7 @@ export function InstancesTab({
 
           {/* Plex PIN Pairing Status Banner */}
           {plexPairing && (
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#f59e0b]/40">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-[#f59e0b]/40">
               <div className="flex flex-wrap items-center gap-3">
                 <Badge tone="warn">{plexPinCode || '...'}</Badge>
                 <span className="text-base font-medium text-[#cbd4e1]">Plex PIN</span>
@@ -794,7 +794,7 @@ export function InstancesTab({
                     target="_blank"
                     rel="noreferrer"
                     title="Open Plex sign-in page"
-                    className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
+                    className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
                   >
                     <ExternalLink className="w-5 h-5" />
                   </a>
@@ -811,7 +811,7 @@ export function InstancesTab({
 
           {/* Discovered Plex Servers after PIN auth */}
           {plexServers.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <span className="text-sm font-medium text-[#aeb8c9] mr-1">Servers</span>
               {plexServers.map((srv, idx) => (
                 <TextButton
@@ -882,7 +882,7 @@ export function InstancesTab({
               return (
                 <div
                   key={inst.id}
-                  className="flex flex-col justify-between gap-4 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex flex-col justify-between gap-4 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   style={{ borderLeftWidth: 4, borderLeftColor: hex }}
                 >
                   <div className="space-y-2 min-w-0">
@@ -900,7 +900,7 @@ export function InstancesTab({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#232a36]">
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
                     <Switch
                       checked={Boolean(inst.enabled)}
                       onChange={(checked) => void handleToggleInstance(inst, checked)}
@@ -949,7 +949,7 @@ export function InstancesTab({
               onChange={(e) => setPixelTargetIp(e.target.value)}
               placeholder="192.168.1.141"
               title="Optional Pixel IP or IP:port"
-              className="h-11 w-44 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+              className="h-11 w-44 px-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
             />
             <IconButton
               icon={<Radar />}
@@ -975,7 +975,7 @@ export function InstancesTab({
         {/* Paired Node Telemetry */}
         {pixelBridge?.paired && pixelBridge.node && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]">
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                 <span className="text-lg font-semibold text-white truncate">
                   {pixelBridge.node.model || 'Google Pixel'}
@@ -1018,7 +1018,7 @@ export function InstancesTab({
 
             {/* 4 Telemetry Tiles */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1.5">
                 <div className="flex items-center justify-between text-[#aeb8c9]">
                   <span className="text-sm font-medium">Battery</span>
                   {pixelBridge.node.isCharging ? (
@@ -1032,7 +1032,7 @@ export function InstancesTab({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1.5">
                 <div className="flex items-center justify-between text-[#aeb8c9]">
                   <span className="text-sm font-medium">Storage</span>
                   <HardDrive className="w-5 h-5 text-[#38bdf8]" />
@@ -1042,7 +1042,7 @@ export function InstancesTab({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1.5">
                 <div className="flex items-center justify-between text-[#aeb8c9]">
                   <span className="text-sm font-medium">Uploaded</span>
                   <Upload className="w-5 h-5 text-[#22c55e]" />
@@ -1052,7 +1052,7 @@ export function InstancesTab({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1.5">
                 <div className="flex items-center justify-between text-[#aeb8c9]">
                   <span className="text-sm font-medium">Queue</span>
                   <Clock className="w-5 h-5 text-[#f59e0b]" />
@@ -1064,7 +1064,7 @@ export function InstancesTab({
             </div>
 
             {/* Live Transfer Bar */}
-            <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
+            <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="font-medium text-[#cbd4e1] truncate">
                   {pixelBridge.backupSummary?.activeTransfer?.fileName || 'Transfer'}
@@ -1085,7 +1085,7 @@ export function InstancesTab({
               ].map((item) => (
                 <div
                   key={item.key}
-                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <span className="text-base font-medium text-white">{item.label}</span>
                   <Switch
@@ -1099,7 +1099,7 @@ export function InstancesTab({
 
             {/* Heal Diagnostics Output */}
             {pixelHealLogs.length > 0 && (
-              <div className="p-3.5 rounded-xl bg-[#0b0d10] border border-[#232a36] space-y-2">
+              <div className="p-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.07] space-y-2">
                 {pixelHealLogs.map((l, idx) => (
                   <div key={idx} className="flex flex-wrap items-center gap-2 text-sm">
                     <Badge tone={l.status === 'ok' ? 'ok' : l.status === 'warn' ? 'warn' : 'danger'}>
@@ -1124,7 +1124,7 @@ export function InstancesTab({
               {discoveredPixels.map((dev) => (
                 <div
                   key={`${dev.ip}:${dev.port}`}
-                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1189,7 +1189,7 @@ export function InstancesTab({
                 value={tmdbDraft}
                 onChange={(e) => setTmdbDraft(e.target.value)}
                 placeholder="TMDB v3 API Key"
-                className="flex-1 min-w-[220px] h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base font-mono text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+                className="flex-1 min-w-[220px] h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base font-mono text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
               />
               <IconButton
                 icon={<Save />}
@@ -1208,14 +1208,14 @@ export function InstancesTab({
               />
             </div>
           ) : (
-            <div className="px-4 py-3 rounded-xl bg-[#0f1217] border border-[#232a36] text-base font-mono text-[#cbd4e1]">
+            <div className="px-4 py-3 rounded-xl bg-[#0d1016] border border-white/[0.07] text-base font-mono text-[#cbd4e1]">
               {maskedTmdb || '—'}
             </div>
           )}
         </div>
 
         {/* Streaming Availability Regions Shortlist */}
-        <div className="pt-5 border-t border-[#232a36] space-y-4">
+        <div className="pt-5 border-t border-white/[0.07] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Globe className="w-6 h-6 text-[#14b8a6]" />
@@ -1237,7 +1237,7 @@ export function InstancesTab({
                   className={`inline-flex items-center gap-2 h-11 px-3.5 rounded-xl border text-sm sm:text-base font-medium transition-colors cursor-pointer ${
                     selected
                       ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-[#f4f6f9]'
-                      : 'bg-[#0f1217] border-[#232a36] text-[#aeb8c9] hover:border-[#3c4960] hover:text-white'
+                      : 'bg-[#0d1016] border-white/[0.07] text-[#aeb8c9] hover:border-white/[0.16] hover:text-white'
                   }`}
                 >
                   <span className="text-lg leading-none">{c.flag}</span>

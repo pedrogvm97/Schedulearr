@@ -111,7 +111,7 @@ export function UserActivityModal({
               { label: 'Songs', val: stats.songs, icon: <Music className="w-5 h-5 text-[#f59e0b]" /> },
               { label: 'Live', val: stats.live, icon: <Radio className="w-5 h-5 text-[#ef4444]" /> },
             ].map((s) => (
-              <div key={s.label} className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1">
+              <div key={s.label} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-[#aeb8c9]">{s.label}</span>
                   {s.icon}
@@ -125,7 +125,7 @@ export function UserActivityModal({
             <div className="text-lg font-semibold text-white">Top</div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {stats.top.map((item) => (
-                <div key={item.title} className="rounded-xl bg-[#0f1217] border border-[#232a36] overflow-hidden">
+                <div key={item.title} className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden">
                   <MediaThumb
                     src={proxyImageUrl(item.poster)}
                     alt={item.title}
@@ -150,7 +150,7 @@ export function UserActivityModal({
             {userHistory.slice(0, 100).map((h, i) => {
               const d = safeDate(h.date || h.viewedAt);
               return (
-                <div key={h.id || i} className="flex items-center gap-3 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                <div key={h.id || i} className="flex items-center gap-3 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <MediaThumb
                     src={proxyImageUrl(h.posterUrl || h.thumb)}
                     alt={h.title}

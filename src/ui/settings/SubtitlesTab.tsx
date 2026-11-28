@@ -108,7 +108,7 @@ export function SubtitlesTab({
             onClick={() => void updateAppearance(DEFAULT_SUBTITLE_APPEARANCE)}
           />
         </div>
-        <div className="relative h-44 rounded-2xl bg-[#0b0d10] border border-[#232a36] flex items-center justify-center p-4 overflow-hidden">
+        <div className="relative h-44 rounded-2xl bg-[#0b0d10] border border-white/[0.07] flex items-center justify-center p-4 overflow-hidden">
           <div
             className={`absolute left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-xl text-center max-w-[90%] ${
               config.position === 'top' ? 'top-5' : 'bottom-5'

@@ -427,7 +427,7 @@ export function MediaDetailsModal({
       <Modal open={Boolean(item)} onClose={onClose} title={title} size="full" zIndexClass="z-[300]">
         <div className="space-y-6">
           {backdropRaw && (
-            <div className="relative h-44 sm:h-56 rounded-2xl overflow-hidden border border-[#232a36]">
+            <div className="relative h-44 sm:h-56 rounded-2xl overflow-hidden border border-white/[0.07]">
               <img src={proxyImageUrl(backdropRaw)} alt={title} className="w-full h-full object-cover opacity-55" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#13171e] via-[#13171e]/40 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
@@ -456,11 +456,11 @@ export function MediaDetailsModal({
                 src={proxyImageUrl(posterRaw)}
                 alt={title}
                 fallback={isSeries ? <Tv /> : <Film />}
-                className="w-full max-w-[280px] aspect-[2/3] rounded-2xl mx-auto lg:mx-0 border border-[#232a36]"
+                className="w-full max-w-[280px] aspect-[2/3] rounded-2xl mx-auto lg:mx-0 border border-white/[0.07]"
               />
 
               {/* Library Controls */}
-              <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#232a36] space-y-3">
+              <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge tone={status?.hasFile ? 'ok' : status?.isDownloading ? 'info' : inLibrary ? 'warn' : 'neutral'}>
                     {status?.statusLabel || (status?.hasFile ? 'Ready' : inLibrary ? 'Monitored' : 'Catalog')}
@@ -537,7 +537,7 @@ export function MediaDetailsModal({
 
               {/* Streaming Availability */}
               {countryCodes.length > 0 && (
-                <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#232a36] space-y-3">
+                <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-base font-semibold text-white">Streaming</span>
                     {activeRegion?.link && (
@@ -573,19 +573,19 @@ export function MediaDetailsModal({
                           src={`https://image.tmdb.org/t/p/w92${p.logo_path}`}
                           alt={p.provider_name}
                           title={p.provider_name}
-                          className="w-11 h-11 rounded-xl border border-[#2b3444]"
+                          className="w-11 h-11 rounded-xl border border-white/[0.1]"
                         />
                       ))}
                     </div>
                   ) : (
-                    <div className="text-sm text-[#7f8ba0]">—</div>
+                    <div className="text-sm text-[#7f8ba0]">â€”</div>
                   )}
                 </div>
               )}
 
               {/* Genres & Directors */}
               {(details?.genres?.length > 0 || directors.length > 0) && (
-                <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#232a36] space-y-3">
+                <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                   {details?.genres?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {details.genres.map((g: any) => (
@@ -614,14 +614,14 @@ export function MediaDetailsModal({
             {/* Right Content */}
             <div className="lg:col-span-8 space-y-6">
               {(details?.overview || item.overview) && (
-                <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#232a36] text-base text-[#cbd4e1] leading-relaxed">
+                <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.07] text-base text-[#cbd4e1] leading-relaxed">
                   {details?.overview || item.overview}
                 </div>
               )}
 
               {/* Movie File Specs */}
               {!isSeries && inLibrary && (status?.filePath || status?.movieFile) && (
-                <div className="p-4 rounded-2xl bg-[#0f1217] border border-[#232a36] grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   {status.filePath && (
                     <div className="sm:col-span-2 font-mono text-[#aeb8c9] break-all">{status.filePath}</div>
                   )}
@@ -632,8 +632,8 @@ export function MediaDetailsModal({
 
               {/* Episodes Accordion for In-Library Series */}
               {isSeries && inLibrary && (
-                <div className="rounded-2xl bg-[#0f1217] border border-[#232a36] overflow-hidden">
-                  <div className="flex items-center justify-between p-4 border-b border-[#232a36]">
+                <div className="rounded-2xl bg-[#0d1016] border border-white/[0.07] overflow-hidden">
+                  <div className="flex items-center justify-between p-4 border-b border-white/[0.07]">
                     <div className="flex items-center gap-2">
                       <span className="text-lg font-semibold text-white">Episodes</span>
                       <Badge tone="accent">{episodes.length}</Badge>
@@ -666,7 +666,7 @@ export function MediaDetailsModal({
                           {visibleEpisodes.map((ep) => (
                             <div
                               key={ep.id}
-                              className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#13171e] border border-[#232a36]"
+                              className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#11141a] border border-white/[0.07]"
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
@@ -751,7 +751,7 @@ export function MediaDetailsModal({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {matchedHistory.map((h, i) => (
-                      <div key={i} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                      <div key={i} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                         <span className="text-sm font-semibold text-white truncate">{h.user}</span>
                         <span className="text-sm text-[#7f8ba0] truncate">
                           {safeDate(h.date || h.viewedAt)?.toLocaleDateString() || ''}
@@ -772,7 +772,7 @@ export function MediaDetailsModal({
                         key={c.id}
                         type="button"
                         onClick={() => onSelectPerson?.(c.id)}
-                        className="text-left rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
+                        className="text-left rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
                       >
                         <MediaThumb
                           src={c.profile_path ? proxyImageUrl(`https://image.tmdb.org/t/p/w185${c.profile_path}`) : ''}
@@ -808,7 +808,7 @@ export function MediaDetailsModal({
                             poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : undefined,
                           })
                         }
-                        className="text-left rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
+                        className="text-left rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden transition-colors cursor-pointer"
                       >
                         <MediaThumb
                           src={r.poster_path ? proxyImageUrl(`https://image.tmdb.org/t/p/w342${r.poster_path}`) : ''}
@@ -842,14 +842,14 @@ export function MediaDetailsModal({
               target="_blank"
               rel="noreferrer"
               title="Open stream in new tab"
-              className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee]"
+              className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-white/[0.1] text-[#dce3ee]"
             >
               <ExternalLink className="w-5 h-5" />
             </a>
           ) : undefined
         }
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1217] border-b border-[#232a36]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0d1016] border-b border-white/[0.07]">
           <div className="flex items-center gap-1.5 overflow-x-auto">
             {streamSources.map((src, idx) => (
               <TextButton key={idx} size="sm" active={streamSourceIdx === idx} onClick={() => setStreamSourceIdx(idx)}>
@@ -866,7 +866,7 @@ export function MediaDetailsModal({
                 max={50}
                 value={streamSeason}
                 onChange={(e) => setStreamSeason(Math.max(1, Number(e.target.value) || 1))}
-                className="w-16 h-9 px-2 rounded-lg bg-[#0b0d10] border border-[#2b3444] text-center text-white"
+                className="w-16 h-9 px-2 rounded-lg bg-[#0b0d10] border border-white/[0.1] text-center text-white"
               />
               <span className="text-sm text-[#aeb8c9]">E</span>
               <input
@@ -875,7 +875,7 @@ export function MediaDetailsModal({
                 max={200}
                 value={streamEpisode}
                 onChange={(e) => setStreamEpisode(Math.max(1, Number(e.target.value) || 1))}
-                className="w-16 h-9 px-2 rounded-lg bg-[#0b0d10] border border-[#2b3444] text-center text-white"
+                className="w-16 h-9 px-2 rounded-lg bg-[#0b0d10] border border-white/[0.1] text-center text-white"
               />
             </div>
           )}

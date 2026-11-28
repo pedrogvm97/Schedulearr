@@ -1,14 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   Film,
   Tv,
   Music,
-  BookOpen,
-  Camera,
-  Radio,
   Zap,
   FolderCog,
   RefreshCw,
@@ -33,17 +30,17 @@ import {
 import { toast } from 'sonner';
 import {
   PageHeader,
-  IconTabs,
   IconButton,
   TextButton,
   SearchBar,
   Select,
   Switch,
   Modal,
-  Card,
   Badge,
   EmptyState,
   MediaThumb,
+  Popover,
+  MenuSection,
 } from '@/ui/primitives';
 import {
   MediaDetailsModal,
@@ -87,14 +84,12 @@ function parseTabParam(raw: string | null): MediaTab {
 
 export function DiscoverWorkspace() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const [mediaType, setMediaType] = useState<MediaTab>(() =>
     parseTabParam(searchParams.get('tab') || searchParams.get('type') || searchParams.get('media'))
   );
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_library' | 'not_in_library'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState('popularity');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
@@ -157,24 +152,28 @@ export function DiscoverWorkspace() {
   const [deleteItem, setDeleteItem] = useState<any>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Sync URL params
+  // Sync URL params (driven by left nested navigation)
   useEffect(() => {
-    const t = searchParams.get('tab') || searchParams.get('type') || searchParams.get('media');
-    if (t) setMediaType(parseTabParam(t));
-    if (searchParams.get('manage') === 'libraries') setLibrariesOpen(true);
+    const rawTab = searchParams.get('tab') || searchParams.get('type') || searchParams.get('media');
+    const next = parseTabParam(rawTab);
+    setMediaType((prev) => {
+      if (prev !== next) {
+        setPage(1);
+        setTmdbPage(1);
+        setFilterGenre('All');
+        setFilterNetwork('All');
+        setFilterYear('All');
+        setFilterMinRating(0);
+        setFilterPopularity(0);
+        setFilterMinSizeGb(0);
+        setStatusFilter(next === 'music' ? 'in_library' : 'all');
+      }
+      return next;
+    });
+    const qParam = searchParams.get('q');
+    if (qParam !== null) setSearchQuery(qParam);
+    if (searchParams.get('manage') === 'libraries' || rawTab === 'libraries') setLibrariesOpen(true);
   }, [searchParams]);
-
-  const switchMediaType = (next: MediaTab) => {
-    setMediaType(next);
-    setPage(1);
-    setTmdbPage(1);
-    setSearchQuery('');
-    setFilterGenre('All');
-    setFilterNetwork('All');
-    setFilterYear('All');
-    setStatusFilter(next === 'music' ? 'in_library' : 'all');
-    router.replace(`/discover?tab=${next}`, { scroll: false });
-  };
 
   // Initial settings & instances
   useEffect(() => {
@@ -611,43 +610,231 @@ export function DiscoverWorkspace() {
     });
   };
 
+  const activeFilterCount =
+    (statusFilter !== (mediaType === 'music' ? 'in_library' : 'all') ? 1 : 0) +
+    (filterGenre !== 'All' ? 1 : 0) +
+    (filterNetwork !== 'All' ? 1 : 0) +
+    (filterYear !== 'All' ? 1 : 0) +
+    (filterMinRating > 0 ? 1 : 0) +
+    (filterPopularity > 0 ? 1 : 0) +
+    (filterMinSizeGb > 0 ? 1 : 0) +
+    (matchingInstances.length > 1 && selectedInstanceIds.length < matchingInstances.length ? 1 : 0);
+
   return (
     <div className="space-y-5">
       <PageHeader
-        title={TAB_TITLES[mediaType]}
-        tabs={
-          <IconTabs
-            activeId={mediaType}
-            onChange={(id) => switchMediaType(id as MediaTab)}
-            items={[
-              { id: 'movie', icon: <Film />, title: 'Movies library & discovery' },
-              { id: 'series', icon: <Tv />, title: 'Series library & discovery' },
-              { id: 'music', icon: <Music />, title: 'Music library & charts' },
-              { id: 'audiobooks', icon: <BookOpen />, title: 'Audiobook Studio' },
-              { id: 'photos', icon: <Camera />, title: 'Photos & Pixel backup' },
-              { id: 'iptv_dvr', icon: <Radio />, title: 'Live TV & DVR setup' },
-            ]}
-          />
-        }
+        title="Media"
+        subtitle={TAB_TITLES[mediaType]}
         actions={
-          <>
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap w-full sm:w-auto justify-end min-w-0">
+            {isArrTab && (
+              <>
+                <SearchBar
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Search"
+                  className="flex-1 min-w-[120px] sm:flex-none sm:w-52 lg:w-60"
+                />
+
+                <Popover
+                  align="right"
+                  widthClass="w-80 sm:w-[360px]"
+                  trigger={({ open, toggle }) => (
+                    <IconButton
+                      icon={<SlidersHorizontal />}
+                      title="Filters, Scope & Sort"
+                      size="sm"
+                      variant="ghost"
+                      active={open || activeFilterCount > 0}
+                      badge={activeFilterCount > 0 ? activeFilterCount : undefined}
+                      badgeTone="accent"
+                      onClick={toggle}
+                    />
+                  )}
+                >
+                  <MenuSection label="Scope">
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <TextButton size="sm" active={statusFilter === 'all'} onClick={() => { setStatusFilter('all'); setPage(1); }}>
+                        All ({unifiedPool.length})
+                      </TextButton>
+                      <TextButton size="sm" active={statusFilter === 'in_library'} onClick={() => { setStatusFilter('in_library'); setPage(1); }}>
+                        Library
+                      </TextButton>
+                      <TextButton size="sm" active={statusFilter === 'not_in_library'} onClick={() => { setStatusFilter('not_in_library'); setPage(1); }}>
+                        {mediaType === 'music' ? 'Charts' : 'Discover'}
+                      </TextButton>
+                    </div>
+                  </MenuSection>
+
+                  <MenuSection label="Sort">
+                    <div className="flex items-center gap-2">
+                      <Select
+                        value={sortBy}
+                        onChange={setSortBy}
+                        title="Sort"
+                        options={
+                          mediaType === 'series'
+                            ? [
+                                { value: 'popularity', label: 'Popular' },
+                                { value: 'lastAired', label: 'Aired' },
+                                { value: 'year', label: 'Year' },
+                                { value: 'alphabetical', label: 'A–Z' },
+                                { value: 'added', label: 'Added' },
+                                { value: 'size', label: 'Size' },
+                              ]
+                            : [
+                                { value: 'popularity', label: 'Popular' },
+                                { value: 'year', label: 'Year' },
+                                { value: 'alphabetical', label: 'A–Z' },
+                                { value: 'added', label: 'Added' },
+                                { value: 'size', label: 'Size' },
+                              ]
+                        }
+                        className="flex-1"
+                      />
+                      <IconButton
+                        icon={sortDir === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />}
+                        title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
+                        size="sm"
+                        onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+                      />
+                    </div>
+                  </MenuSection>
+
+                  {matchingInstances.length > 1 && (
+                    <MenuSection label="Instances">
+                      <div className="flex flex-wrap gap-1.5">
+                        {matchingInstances.map((inst) => {
+                          const active = selectedInstanceIds.includes(inst.id);
+                          return (
+                            <button
+                              key={inst.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedInstanceIds((prev) => {
+                                  if (prev.includes(inst.id)) {
+                                    return prev.length > 1 ? prev.filter((x) => x !== inst.id) : prev;
+                                  }
+                                  return [...prev, inst.id];
+                                });
+                              }}
+                              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                                active ? 'bg-white/[0.1] text-white' : 'bg-white/[0.02] text-[#7b879c] hover:text-white'
+                              }`}
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: twColorToHex(inst.color) }}
+                              />
+                              <span>{inst.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </MenuSection>
+                  )}
+
+                  <MenuSection label="Filters">
+                    {mediaType === 'music' ? (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <TextButton size="sm" active={filterGenre === 'All'} onClick={() => setFilterGenre('All')}>
+                            All
+                          </TextButton>
+                          {MUSIC_GENRES.map((g) => (
+                            <TextButton key={g} size="sm" active={filterGenre === g} onClick={() => setFilterGenre(g)}>
+                              {g}
+                            </TextButton>
+                          ))}
+                        </div>
+                        <Select
+                          label="Year"
+                          value={filterYear}
+                          onChange={setFilterYear}
+                          options={YEARS.map((y) => ({ value: y, label: y }))}
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <Select label="Genre" value={filterGenre} onChange={setFilterGenre} options={availableGenres.map((g) => ({ value: g, label: g }))} />
+                          <Select label="Year" value={filterYear} onChange={setFilterYear} options={YEARS.map((y) => ({ value: y, label: y }))} />
+                        </div>
+                        <Select label="Network" value={filterNetwork} onChange={setFilterNetwork} options={NETWORKS.map((n) => ({ value: n, label: n }))} />
+                        <div className="space-y-2 pt-1">
+                          <div className="flex items-center justify-between text-xs text-[#9aa6b8]">
+                            <span>Rating</span>
+                            <span className="tabular-nums text-white">≥ {filterMinRating}</span>
+                          </div>
+                          <input type="range" min={0} max={9} step={1} value={filterMinRating} onChange={(e) => setFilterMinRating(Number(e.target.value))} className="w-full accent-[#14b8a6]" />
+                          <div className="flex items-center justify-between text-xs text-[#9aa6b8]">
+                            <span>Popularity</span>
+                            <span className="tabular-nums text-white">≥ {filterPopularity}</span>
+                          </div>
+                          <input type="range" min={0} max={500} step={25} value={filterPopularity} onChange={(e) => setFilterPopularity(Number(e.target.value))} className="w-full accent-[#14b8a6]" />
+                          <div className="flex items-center justify-between text-xs text-[#9aa6b8]">
+                            <span>Size</span>
+                            <span className="tabular-nums text-white">≥ {filterMinSizeGb} GB</span>
+                          </div>
+                          <input type="range" min={0} max={50} step={2} value={filterMinSizeGb} onChange={(e) => setFilterMinSizeGb(Number(e.target.value))} className="w-full accent-[#14b8a6]" />
+                        </div>
+                      </div>
+                    )}
+                  </MenuSection>
+
+                  {activeFilterCount > 0 && (
+                    <div className="pt-2 border-t border-white/[0.07]">
+                      <TextButton
+                        size="sm"
+                        className="w-full"
+                        onClick={() => {
+                          setStatusFilter(mediaType === 'music' ? 'in_library' : 'all');
+                          setFilterGenre('All');
+                          setFilterNetwork('All');
+                          setFilterYear('All');
+                          setFilterMinRating(0);
+                          setFilterPopularity(0);
+                          setFilterMinSizeGb(0);
+                          setSelectedInstanceIds(matchingInstances.map((i) => i.id));
+                        }}
+                      >
+                        Reset
+                      </TextButton>
+                    </div>
+                  )}
+                </Popover>
+
+                <IconButton
+                  icon={viewMode === 'grid' ? <List /> : <LayoutGrid />}
+                  title={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setViewMode((v) => (v === 'grid' ? 'list' : 'grid'))}
+                />
+              </>
+            )}
+
             {(mediaType === 'movie' || mediaType === 'series') && instantList.length > 0 && (
               <IconButton
                 icon={<Zap />}
                 title="Instant stream downloads"
+                size="sm"
+                variant="ghost"
                 badge={instantList.length}
                 badgeTone="accent"
                 active={showInstantBanner}
                 onClick={() => setShowInstantBanner((s) => !s)}
               />
             )}
-            <IconButton icon={<FolderCog />} title="Manage media libraries" onClick={() => setLibrariesOpen(true)} />
+            <IconButton icon={<FolderCog />} title="Manage media libraries" size="sm" variant="ghost" onClick={() => setLibrariesOpen(true)} />
             {isArrTab && (
               <>
-                <IconButton icon={<Settings />} title="Tab settings" onClick={() => setSettingsModalOpen(true)} />
+                <IconButton icon={<Settings />} title="Tab settings" size="sm" variant="ghost" onClick={() => setSettingsModalOpen(true)} />
                 <IconButton
                   icon={<RefreshCw />}
                   title="Refresh library"
+                  size="sm"
+                  variant="ghost"
                   loading={loading}
                   onClick={() => {
                     void loadLibrary();
@@ -656,28 +843,28 @@ export function DiscoverWorkspace() {
                 />
               </>
             )}
-          </>
+          </div>
         }
       />
 
-      {/* Instant Downloads Banner */}
+      {/* Instant Downloads Strip */}
       {showInstantBanner && instantList.length > 0 && (
-        <Card padding="sm" className="space-y-2.5 bg-[#0f1217]">
-          <div className="flex items-center justify-between">
-            <span className="text-base font-semibold text-white">Instant</span>
+        <div className="rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.06]">
+            <span className="text-sm font-semibold text-white">Instant ({instantList.length})</span>
             <IconButton icon={<X />} title="Hide" size="sm" variant="ghost" onClick={() => setShowInstantBanner(false)} />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="divide-y divide-white/[0.06]">
             {instantList.slice(0, 6).map((d, i) => (
-              <div key={d.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#13171e] border border-[#232a36]">
+              <div key={d.id || i} className="flex items-center justify-between gap-2 px-4 py-2.5">
                 <span className="text-sm font-medium text-white truncate">{d.title}</span>
-                <Badge tone={d.status === 'upgraded_hq' || d.status === 'fast_ready' ? 'ok' : 'info'}>
+                <Badge dot tone={d.status === 'upgraded_hq' || d.status === 'fast_ready' ? 'ok' : 'info'}>
                   {d.status === 'upgraded_hq' ? 'HQ' : d.status === 'fast_ready' ? 'Ready' : 'Active'}
                 </Badge>
               </div>
             ))}
           </div>
-        </Card>
+        </div>
       )}
 
       {/* Specialized Sub-Workspaces */}
@@ -689,150 +876,7 @@ export function DiscoverWorkspace() {
         <IptvManager />
       ) : (
         /* Movies / Series / Music Workspace */
-        <div className="space-y-4">
-          {/* Toolbar */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              <TextButton size="sm" active={statusFilter === 'all'} onClick={() => { setStatusFilter('all'); setPage(1); }}>
-                All ({unifiedPool.length})
-              </TextButton>
-              <TextButton size="sm" active={statusFilter === 'in_library'} onClick={() => { setStatusFilter('in_library'); setPage(1); }}>
-                Library
-              </TextButton>
-              <TextButton size="sm" active={statusFilter === 'not_in_library'} onClick={() => { setStatusFilter('not_in_library'); setPage(1); }}>
-                {mediaType === 'music' ? 'Charts' : 'Discover'}
-              </TextButton>
-            </div>
-
-            <SearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search"
-              className="flex-1 min-w-[200px]"
-            />
-
-            <Select
-              value={sortBy}
-              onChange={setSortBy}
-              title="Sort"
-              options={
-                mediaType === 'series'
-                  ? [
-                      { value: 'popularity', label: 'Popular' },
-                      { value: 'lastAired', label: 'Aired' },
-                      { value: 'year', label: 'Year' },
-                      { value: 'alphabetical', label: 'A–Z' },
-                      { value: 'added', label: 'Added' },
-                      { value: 'size', label: 'Size' },
-                    ]
-                  : [
-                      { value: 'popularity', label: 'Popular' },
-                      { value: 'year', label: 'Year' },
-                      { value: 'alphabetical', label: 'A–Z' },
-                      { value: 'added', label: 'Added' },
-                      { value: 'size', label: 'Size' },
-                    ]
-              }
-              className="w-32"
-            />
-
-            <IconButton
-              icon={sortDir === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />}
-              title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
-              size="sm"
-              onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-            />
-            <IconButton
-              icon={<SlidersHorizontal />}
-              title="Toggle filters"
-              size="sm"
-              active={showFilters}
-              onClick={() => setShowFilters((s) => !s)}
-            />
-            <IconButton
-              icon={viewMode === 'grid' ? <List /> : <LayoutGrid />}
-              title={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
-              size="sm"
-              onClick={() => setViewMode((v) => (v === 'grid' ? 'list' : 'grid'))}
-            />
-          </div>
-
-          {/* Instance Pills (ONLY when >1 matching Arr instance) */}
-          {matchingInstances.length > 1 && (
-            <div className="flex flex-wrap gap-1.5">
-              {matchingInstances.map((inst) => {
-                const active = selectedInstanceIds.includes(inst.id);
-                return (
-                  <button
-                    key={inst.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedInstanceIds((prev) => {
-                        if (prev.includes(inst.id)) {
-                          return prev.length > 1 ? prev.filter((x) => x !== inst.id) : prev;
-                        }
-                        return [...prev, inst.id];
-                      });
-                    }}
-                    className={`px-3 py-1.5 rounded-lg border text-sm font-semibold transition-colors cursor-pointer ${
-                      active ? 'text-white' : 'bg-[#0f1217] border-[#232a36] text-[#7f8ba0]'
-                    }`}
-                    style={
-                      active
-                        ? { backgroundColor: `${twColorToHex(inst.color)}28`, borderColor: twColorToHex(inst.color) }
-                        : undefined
-                    }
-                  >
-                    {inst.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Collapsible Filters */}
-          {showFilters && (
-            <Card padding="sm" className="bg-[#0f1217] space-y-3">
-              {mediaType === 'music' ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    <TextButton size="sm" active={filterGenre === 'All'} onClick={() => setFilterGenre('All')}>All</TextButton>
-                    {MUSIC_GENRES.map((g) => (
-                      <TextButton key={g} size="sm" active={filterGenre === g} onClick={() => setFilterGenre(g)}>
-                        {g}
-                      </TextButton>
-                    ))}
-                  </div>
-                  <Select
-                    label="Year"
-                    value={filterYear}
-                    onChange={setFilterYear}
-                    options={YEARS.map((y) => ({ value: y, label: y }))}
-                    className="w-36"
-                  />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                  <Select label="Genre" value={filterGenre} onChange={setFilterGenre} options={availableGenres.map((g) => ({ value: g, label: g }))} />
-                  <Select label="Network" value={filterNetwork} onChange={setFilterNetwork} options={NETWORKS.map((n) => ({ value: n, label: n }))} />
-                  <Select label="Year" value={filterYear} onChange={setFilterYear} options={YEARS.map((y) => ({ value: y, label: y }))} />
-                  <div className="space-y-1.5">
-                    <span className="text-sm text-[#aeb8c9]">Rating ≥ {filterMinRating}</span>
-                    <input type="range" min={0} max={9} step={1} value={filterMinRating} onChange={(e) => setFilterMinRating(Number(e.target.value))} className="w-full accent-[#14b8a6]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <span className="text-sm text-[#aeb8c9]">Pop ≥ {filterPopularity}</span>
-                    <input type="range" min={0} max={500} step={25} value={filterPopularity} onChange={(e) => setFilterPopularity(Number(e.target.value))} className="w-full accent-[#14b8a6]" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <span className="text-sm text-[#aeb8c9]">Size ≥ {filterMinSizeGb} GB</span>
-                    <input type="range" min={0} max={50} step={2} value={filterMinSizeGb} onChange={(e) => setFilterMinSizeGb(Number(e.target.value))} className="w-full accent-[#14b8a6]" />
-                  </div>
-                </div>
-              )}
-            </Card>
-          )}
-
+        <div className="space-y-5">
           {/* Media Grid / List */}
           {loading && pagedItems.length === 0 ? (
             <div className="flex justify-center py-20">
@@ -850,7 +894,7 @@ export function DiscoverWorkspace() {
                 return (
                   <div
                     key={`${item.id || item.tmdbId || item.tvdbId || idx}-${item.instanceId || 'cat'}`}
-                    className="rounded-2xl bg-[#13171e] border border-[#232a36] hover:border-[#343f52] overflow-hidden flex flex-col transition-colors"
+                    className="group rounded-xl bg-[#11141a] border border-white/[0.06] hover:border-white/[0.15] overflow-hidden flex flex-col transition-colors"
                   >
                     <button
                       type="button"
@@ -869,22 +913,22 @@ export function DiscoverWorkspace() {
                         <button
                           type="button"
                           onClick={() => (mediaType === 'music' ? setSelectedMusic(item) : setSelectedMedia(item))}
-                          className="text-base font-semibold text-white line-clamp-2 text-left hover:text-[#5eead4] cursor-pointer"
+                          className="text-base font-medium text-white line-clamp-2 text-left hover:text-[#5eead4] cursor-pointer leading-snug"
                         >
                           {title}
                         </button>
-                        <div className="flex items-center gap-2 text-sm text-[#7f8ba0] mt-0.5 tabular-nums">
+                        <div className="flex items-center gap-2 text-sm text-[#7b879c] mt-0.5 tabular-nums">
                           {year && <span>{year}</span>}
                           {size > 0 && <span>· {formatBytes(size)}</span>}
                         </div>
                       </div>
 
                       {mediaType !== 'music' && (
-                        <div className="flex items-center justify-between gap-1 pt-1">
+                        <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-white/[0.05]">
                           {item._inLibrary ? (
                             <>
-                              <Badge tone={size > 0 ? 'ok' : 'warn'}>{size > 0 ? 'Ready' : 'Missing'}</Badge>
-                              <div className="flex items-center gap-1">
+                              <Badge dot tone={size > 0 ? 'ok' : 'warn'}>{size > 0 ? 'Ready' : 'Missing'}</Badge>
+                              <div className="flex items-center gap-0.5">
                                 <IconButton icon={<Search />} title="Interactive search" size="sm" variant="ghost" onClick={() => void handleOpenInteractive(item)} />
                                 <IconButton icon={<PlayCircle />} title="Auto search" size="sm" variant="ghost" onClick={() => void handleQuickSearch(item)} />
                                 <IconButton icon={<Trash2 />} title="Delete" size="sm" variant="ghost" onClick={() => setDeleteItem({ ...item, type: mediaType })} />
@@ -908,7 +952,7 @@ export function DiscoverWorkspace() {
               })}
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="rounded-xl bg-[#11141a] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
               {pagedItems.map((item, idx) => {
                 const title = item.title || item.artistName || item.name || 'Untitled';
                 const poster = item.remotePoster || item.poster || item.posterUrl || item.images?.[0]?.remoteUrl || '';
@@ -917,7 +961,7 @@ export function DiscoverWorkspace() {
                 return (
                   <div
                     key={`${item.id || item.tmdbId || idx}-${item.instanceId || 'cat'}`}
-                    className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#13171e] border border-[#232a36]"
+                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.02] transition-colors"
                   >
                     <button
                       type="button"
@@ -928,27 +972,27 @@ export function DiscoverWorkspace() {
                         src={proxyImageUrl(poster)}
                         alt={title}
                         fallback={mediaType === 'music' ? <Disc /> : mediaType === 'series' ? <Tv /> : <Film />}
-                        className="w-12 h-16 rounded-xl shrink-0"
+                        className="w-11 h-16 rounded-lg shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-base font-semibold text-white truncate">{title}</div>
-                        <div className="flex flex-wrap items-center gap-2 text-sm text-[#7f8ba0] mt-0.5">
+                        <div className="text-base font-medium text-white truncate">{title}</div>
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-[#7b879c] mt-0.5 tabular-nums">
                           {year && <span>{year}</span>}
                           {size > 0 && <span>· {formatBytes(size)}</span>}
-                          {item.instanceName && <Badge tone="neutral">{item.instanceName}</Badge>}
+                          {item.instanceName && <span>· {item.instanceName}</span>}
                         </div>
                       </div>
                     </button>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       {mediaType !== 'music' && item._inLibrary ? (
                         <>
-                          <IconButton icon={<Search />} title="Interactive search" size="sm" onClick={() => void handleOpenInteractive(item)} />
-                          <IconButton icon={<PlayCircle />} title="Auto search" size="sm" onClick={() => void handleQuickSearch(item)} />
+                          <IconButton icon={<Search />} title="Interactive search" size="sm" variant="ghost" onClick={() => void handleOpenInteractive(item)} />
+                          <IconButton icon={<PlayCircle />} title="Auto search" size="sm" variant="ghost" onClick={() => void handleQuickSearch(item)} />
                           {matchingInstances.length > 1 && (
-                            <IconButton icon={<ArrowLeftRight />} title="Transfer or copy" size="sm" onClick={() => openTransferModal(item)} />
+                            <IconButton icon={<ArrowLeftRight />} title="Transfer or copy" size="sm" variant="ghost" onClick={() => openTransferModal(item)} />
                           )}
-                          <IconButton icon={<Trash2 />} title="Delete" size="sm" variant="danger" onClick={() => setDeleteItem({ ...item, type: mediaType })} />
+                          <IconButton icon={<Trash2 />} title="Delete" size="sm" variant="ghost" onClick={() => setDeleteItem({ ...item, type: mediaType })} />
                         </>
                       ) : mediaType !== 'music' ? (
                         <IconButton icon={<Plus />} title={`Add ${title}`} size="sm" variant="primary" onClick={() => openAddModal(item)} />
@@ -961,11 +1005,11 @@ export function DiscoverWorkspace() {
           )}
 
           {/* Pagination */}
-          {(totalPages > 1 || (statusFilter !== 'in_library' && mediaType !== 'music' && !searchQuery.trim())) && (
+          {pagedItems.length > 0 && (totalPages > 1 || (statusFilter !== 'in_library' && mediaType !== 'music' && !searchQuery.trim())) && (
             <div className="flex items-center justify-center gap-3 pt-2">
-              <IconButton icon={<ChevronLeft />} title="Previous page" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} />
-              <Badge tone="neutral">{page} / {totalPages}</Badge>
-              <IconButton icon={<ChevronRight />} title="Next page" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} />
+              <IconButton icon={<ChevronLeft />} title="Previous page" size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} />
+              <span className="text-sm font-medium tabular-nums text-[#9aa6b8]">{page} / {totalPages}</span>
+              <IconButton icon={<ChevronRight />} title="Next page" size="sm" variant="ghost" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} />
               {statusFilter !== 'in_library' && mediaType !== 'music' && !searchQuery.trim() && (
                 <TextButton
                   size="sm"
@@ -992,7 +1036,7 @@ export function DiscoverWorkspace() {
         zIndexClass="z-[350]"
         footer={
           <>
-            <IconButton icon={<X />} title="Cancel" onClick={() => setAddItem(null)} />
+            <IconButton icon={<X />} title="Cancel" variant="ghost" onClick={() => setAddItem(null)} />
             <IconButton icon={<Check />} title="Add to library" variant="primary" loading={adding} onClick={() => void handleConfirmAdd()} />
           </>
         }
@@ -1003,13 +1047,15 @@ export function DiscoverWorkspace() {
             <Select label="Instance" value={addInstId} onChange={setAddInstId} options={matchingInstances.map((i) => ({ value: i.id, label: i.name }))} />
             <Select label="Profile" value={addProfileId} onChange={setAddProfileId} options={addProfiles.map((p) => ({ value: String(p.id), label: p.name }))} />
             <Select label="Folder" value={addRootPath} onChange={setAddRootPath} options={addRoots.map((r) => ({ value: r.path, label: r.path }))} />
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
-              <span className="text-base text-white">Search</span>
-              <Switch checked={addStartSearch} onChange={setAddStartSearch} title="Start search immediately" />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
-              <span className="text-base text-white">Instant</span>
-              <Switch checked={addInstant} onChange={setAddInstant} title="Trigger fast instant stream download" />
+            <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
+              <div className="flex items-center justify-between py-3">
+                <span className="text-base text-white">Search</span>
+                <Switch checked={addStartSearch} onChange={setAddStartSearch} title="Start search immediately" />
+              </div>
+              <div className="flex items-center justify-between py-3">
+                <span className="text-base text-white">Instant</span>
+                <Switch checked={addInstant} onChange={setAddInstant} title="Trigger fast instant stream download" />
+              </div>
             </div>
           </div>
         )}
@@ -1024,7 +1070,7 @@ export function DiscoverWorkspace() {
         zIndexClass="z-[350]"
         footer={
           <>
-            <IconButton icon={<X />} title="Cancel" onClick={() => setTransferItem(null)} />
+            <IconButton icon={<X />} title="Cancel" variant="ghost" onClick={() => setTransferItem(null)} />
             <IconButton icon={<Check />} title="Execute transfer" variant="primary" loading={transferring} onClick={() => void handleConfirmTransfer()} />
           </>
         }
@@ -1044,7 +1090,7 @@ export function DiscoverWorkspace() {
             />
             <Select label="Profile" value={transferProfileId} onChange={setTransferProfileId} options={transferProfiles.map((p) => ({ value: String(p.id), label: p.name }))} />
             <Select label="Folder" value={transferRootPath} onChange={setTransferRootPath} options={transferRoots.map((r) => ({ value: r.path, label: r.path }))} />
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
               <span className="text-base text-white">Files</span>
               <Switch
                 checked={movePhysicalFiles}
@@ -1058,7 +1104,7 @@ export function DiscoverWorkspace() {
 
       {/* Subtab Settings Modal */}
       <Modal open={settingsModalOpen} onClose={() => setSettingsModalOpen(false)} title="Settings" size="sm" zIndexClass="z-[350]">
-        <div className="space-y-3">
+        <div className="divide-y divide-white/[0.06]">
           {(mediaType === 'music'
             ? [
                 { k: 'lidarrProvider', label: 'Lidarr' },
@@ -1073,7 +1119,7 @@ export function DiscoverWorkspace() {
                 { k: 'autoStartSearch', label: 'Search' },
               ]
           ).map((row) => (
-            <div key={row.k} className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+            <div key={row.k} className="flex items-center justify-between py-3.5">
               <span className="text-base text-white">{row.label}</span>
               <Switch
                 checked={Boolean(subtabSettings[mediaType]?.[row.k] ?? true)}

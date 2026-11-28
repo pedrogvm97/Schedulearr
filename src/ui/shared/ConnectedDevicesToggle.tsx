@@ -87,7 +87,7 @@ export function ConnectedDevicesToggle({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-4 rounded-xl bg-[#0f1217] border border-[#232a36]">
+      <div className="flex items-center justify-center py-4 rounded-xl bg-[#0d1016] border border-white/[0.07]">
         <Loader2 className="w-5 h-5 animate-spin text-[#14b8a6]" />
       </div>
     );
@@ -129,7 +129,7 @@ export function ConnectedDevicesToggle({
         {devices.map((dev) => (
           <div
             key={dev.id}
-            className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+            className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-lg bg-[#1b212b] flex items-center justify-center text-[#aeb8c9] shrink-0">

@@ -468,7 +468,7 @@ export function ExpandedPlayer() {
     >
       {/* Top Bar */}
       <header
-        className={`flex items-center justify-between gap-2 px-4 sm:px-6 h-16 border-b border-[#232a36] bg-[#0f1217]/95 shrink-0 transition-opacity duration-300 ${
+        className={`flex items-center justify-between gap-2 px-4 sm:px-6 h-16 border-b border-white/[0.07] bg-[#0d1016]/95 shrink-0 transition-opacity duration-300 ${
           cinemaMode && !controlsVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
@@ -507,7 +507,7 @@ export function ExpandedPlayer() {
 
       {/* Mobile Pane Toggle */}
       {!cinemaMode && (
-        <div className="lg:hidden flex items-center justify-center gap-2 p-2 border-b border-[#232a36] bg-[#0f1217]">
+        <div className="lg:hidden flex items-center justify-center gap-2 p-2 border-b border-white/[0.07] bg-[#0d1016]">
           <TextButton size="sm" active={mobilePane === 'deck'} onClick={() => setMobilePane('deck')}>
             Deck
           </TextButton>
@@ -525,7 +525,7 @@ export function ExpandedPlayer() {
               <img
                 src={activeScene?.url || cover || '/icon.png'}
                 alt={activeScene?.sceneTitle || playingAudio.title}
-                className="max-h-[75dvh] max-w-full object-contain rounded-2xl border border-[#232a36]"
+                className="max-h-[75dvh] max-w-full object-contain rounded-2xl border border-white/[0.07]"
               />
               {chapterScenes.length > 1 && controlsVisible && (
                 <>
@@ -557,7 +557,7 @@ export function ExpandedPlayer() {
             </>
           ) : (
             <div className="flex flex-col items-center gap-6">
-              <div className={`w-64 h-64 sm:w-80 sm:h-80 rounded-full border-4 border-[#232a36] overflow-hidden shadow-2xl ${isPlaying ? 'animate-spin-slow' : ''}`}>
+              <div className={`w-64 h-64 sm:w-80 sm:h-80 rounded-full border-4 border-white/[0.07] overflow-hidden shadow-2xl ${isPlaying ? 'animate-spin-slow' : ''}`}>
                 <MediaThumb src={cover} alt={playingAudio.title} fallback={<Disc />} className="w-full h-full" />
               </div>
               <div className="text-center space-y-1">
@@ -568,7 +568,7 @@ export function ExpandedPlayer() {
           )}
 
           <div
-            className={`absolute bottom-4 left-4 right-4 max-w-2xl mx-auto p-4 rounded-2xl bg-[#0f1217]/90 border border-[#232a36] backdrop-blur-md space-y-3 transition-opacity duration-300 ${
+            className={`absolute bottom-4 left-4 right-4 max-w-2xl mx-auto p-4 rounded-2xl bg-[#0d1016]/90 border border-white/[0.07] backdrop-blur-md space-y-3 transition-opacity duration-300 ${
               controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
@@ -581,7 +581,7 @@ export function ExpandedPlayer() {
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
           {/* Left: Book Deck & Chapters */}
           <div
-            className={`lg:col-span-4 border-r border-[#232a36] p-4 sm:p-5 overflow-y-auto space-y-5 ${
+            className={`lg:col-span-4 border-r border-white/[0.07] p-4 sm:p-5 overflow-y-auto space-y-5 ${
               mobilePane === 'studio' ? 'hidden lg:block' : 'block'
             }`}
           >
@@ -608,7 +608,7 @@ export function ExpandedPlayer() {
                     href={`/discover?tab=audiobooks&bookKey=${encodeURIComponent(playingAudio.bookKey)}`}
                     onClick={closeExpandedPlayer}
                     title="Open in Audiobook Studio"
-                    className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:text-white"
+                    className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:text-white"
                   >
                     <Wrench className="w-5 h-5" />
                   </Link>
@@ -630,7 +630,7 @@ export function ExpandedPlayer() {
             </div>
 
             {/* Chapters */}
-            <div className="space-y-2 pt-2 border-t border-[#232a36]">
+            <div className="space-y-2 pt-2 border-t border-white/[0.07]">
               <div className="flex items-center justify-between">
                 <span className="text-base font-semibold text-white">Chapters</span>
                 <Badge tone="neutral">{queue.length}</Badge>
@@ -644,7 +644,7 @@ export function ExpandedPlayer() {
                     className={`w-full flex items-center justify-between gap-2 p-3 rounded-xl border text-left cursor-pointer ${
                       idx === queueIndex
                         ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                        : 'bg-[#13171e] border-[#232a36] text-[#cbd4e1] hover:border-[#343f52]'
+                        : 'bg-[#11141a] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
                     }`}
                   >
                     <span className="text-sm font-medium truncate">{idx + 1}. {ch.title}</span>
@@ -701,7 +701,7 @@ export function ExpandedPlayer() {
                       key={img.id || i}
                       type="button"
                       onClick={() => setPhotoBookIdx(allBookSceneImages.indexOf(img))}
-                      className="rounded-xl overflow-hidden border border-[#232a36] hover:border-[#14b8a6] bg-[#13171e] text-left cursor-pointer"
+                      className="rounded-xl overflow-hidden border border-white/[0.07] hover:border-[#14b8a6] bg-[#11141a] text-left cursor-pointer"
                     >
                       <img src={img.url} alt={img.sceneTitle || ''} className="w-full aspect-video object-cover" />
                       {img.sceneTitle && <div className="p-2 text-sm text-white truncate">{img.sceneTitle}</div>}
@@ -710,7 +710,7 @@ export function ExpandedPlayer() {
                 </div>
               </div>
             ) : (
-              <div className="relative rounded-2xl bg-[#13171e] border border-[#232a36] p-4 flex flex-col items-center justify-center min-h-[280px] sm:min-h-[360px]">
+              <div className="relative rounded-2xl bg-[#11141a] border border-white/[0.07] p-4 flex flex-col items-center justify-center min-h-[280px] sm:min-h-[360px]">
                 <img
                   src={activeScene?.url || cover || '/icon.png'}
                   alt={activeScene?.sceneTitle || playingAudio.title}
@@ -738,7 +738,7 @@ export function ExpandedPlayer() {
             )}
 
             {/* Transcript Panel */}
-            <div className="p-4 rounded-2xl bg-[#13171e] border border-[#232a36] space-y-3 flex-1 min-h-[200px]">
+            <div className="p-4 rounded-2xl bg-[#11141a] border border-white/[0.07] space-y-3 flex-1 min-h-[200px]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-base font-semibold text-white">Text</span>
@@ -788,7 +788,7 @@ export function ExpandedPlayer() {
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
           {/* Left: Music Deck */}
           <div
-            className={`lg:col-span-5 border-r border-[#232a36] p-5 flex flex-col items-center justify-between gap-4 overflow-y-auto ${
+            className={`lg:col-span-5 border-r border-white/[0.07] p-5 flex flex-col items-center justify-between gap-4 overflow-y-auto ${
               mobilePane === 'studio' ? 'hidden lg:flex' : 'flex'
             }`}
           >
@@ -802,7 +802,7 @@ export function ExpandedPlayer() {
 
             <div className="flex flex-col items-center gap-4 w-full max-w-md">
               <div
-                className={`relative overflow-hidden border border-[#2b3444] shadow-2xl ${
+                className={`relative overflow-hidden border border-white/[0.1] shadow-2xl ${
                   animationMode === 'art'
                     ? 'w-56 h-56 sm:w-72 sm:h-72 rounded-2xl'
                     : `w-56 h-56 sm:w-72 sm:h-72 rounded-full ${isPlaying ? 'animate-spin-slow' : ''}`
@@ -810,7 +810,7 @@ export function ExpandedPlayer() {
               >
                 <MediaThumb src={cover} alt={playingAudio.title} fallback={<Disc />} className="w-full h-full" />
                 {animationMode !== 'art' && (
-                  <div className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-[#0b0d10] border-4 border-[#2b3444]" />
+                  <div className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-[#0b0d10] border-4 border-white/[0.1]" />
                 )}
               </div>
 
@@ -852,7 +852,7 @@ export function ExpandedPlayer() {
             <div className="w-full max-w-md space-y-3">
               {seekSlider}
               {transportBar}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#232a36]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
                 <div className="flex items-center gap-1.5">
                   <IconButton icon={<Download />} title="Download track" size="sm" onClick={() => openDownloadTrack(playingAudio)} />
                   <IconButton icon={<Sliders />} title="Voice DSP presets" size="sm" onClick={openVoiceMenu} />
@@ -911,7 +911,7 @@ export function ExpandedPlayer() {
                   </div>
 
                   {(karaokeTab === 'guitar' || karaokeTab === 'bass') && (
-                    <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-[#13171e] border border-[#232a36]">
+                    <div className="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-[#11141a] border border-white/[0.07]">
                       <FretboardDiagram chord={displayChord} instrument={karaokeTab} />
                       <div className="space-y-3">
                         <div className="flex items-center gap-2">
@@ -946,7 +946,7 @@ export function ExpandedPlayer() {
                           className={`w-full text-left px-3.5 py-2 rounded-xl transition-colors cursor-pointer ${
                             i === activeLyricIdx
                               ? 'bg-[#14b8a6]/18 text-white text-xl font-semibold'
-                              : 'text-[#aeb8c9] hover:bg-[#13171e] text-base'
+                              : 'text-[#aeb8c9] hover:bg-[#11141a] text-base'
                           }`}
                         >
                           {line.text}
@@ -954,7 +954,7 @@ export function ExpandedPlayer() {
                       ))}
                     </div>
                   ) : plainLyrics ? (
-                    <pre className="p-4 rounded-xl bg-[#13171e] border border-[#232a36] text-base text-[#cbd4e1] whitespace-pre-wrap font-sans leading-relaxed">
+                    <pre className="p-4 rounded-xl bg-[#11141a] border border-white/[0.07] text-base text-[#cbd4e1] whitespace-pre-wrap font-sans leading-relaxed">
                       {plainLyrics}
                     </pre>
                   ) : (
@@ -985,7 +985,7 @@ export function ExpandedPlayer() {
                         <div
                           key={`${t.id}-${idx}`}
                           className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border ${
-                            idx === queueIndex ? 'bg-[#14b8a6]/16 border-[#14b8a6]/50' : 'bg-[#13171e] border-[#232a36]'
+                            idx === queueIndex ? 'bg-[#14b8a6]/16 border-[#14b8a6]/50' : 'bg-[#11141a] border-white/[0.07]'
                           }`}
                         >
                           <button
@@ -1020,7 +1020,7 @@ export function ExpandedPlayer() {
                         {openPlaylist.tracks
                           .filter((t) => !plFilter.trim() || t.title.toLowerCase().includes(plFilter.toLowerCase()))
                           .map((t, i) => (
-                            <div key={i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#13171e] border border-[#232a36]">
+                            <div key={i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#11141a] border border-white/[0.07]">
                               <button type="button" onClick={() => playTrack(t, openPlaylist.tracks, i)} className="text-left min-w-0 flex-1 cursor-pointer">
                                 <div className="text-base font-medium text-white truncate">{t.title}</div>
                                 <div className="text-sm text-[#7f8ba0] truncate">{t.artist}</div>
@@ -1034,10 +1034,10 @@ export function ExpandedPlayer() {
                           ))}
                       </div>
                       {plRecs.length > 0 && (
-                        <div className="space-y-2 pt-3 border-t border-[#232a36]">
+                        <div className="space-y-2 pt-3 border-t border-white/[0.07]">
                           <div className="text-base font-semibold text-white">Suggested</div>
                           {plRecs.slice(0, 6).map((r, i) => (
-                            <div key={i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                            <div key={i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                               <div className="min-w-0">
                                 <div className="text-sm font-medium text-white truncate">{r.title}</div>
                                 <div className="text-sm text-[#7f8ba0] truncate">{r.artist}</div>
@@ -1069,13 +1069,13 @@ export function ExpandedPlayer() {
                           value={newPlName}
                           onChange={(e) => setNewPlName(e.target.value)}
                           placeholder="New playlist"
-                          className="flex-1 h-11 px-3.5 rounded-xl bg-[#13171e] border border-[#2b3444] text-base text-white"
+                          className="flex-1 h-11 px-3.5 rounded-xl bg-[#11141a] border border-white/[0.1] text-base text-white"
                         />
                         <IconButton icon={<Plus />} title="Create playlist" variant="primary" onClick={() => void handleCreatePlaylist()} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {playlists.map((pl) => (
-                          <div key={pl.id} className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#13171e] border border-[#232a36]">
+                          <div key={pl.id} className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-[#11141a] border border-white/[0.07]">
                             <button type="button" onClick={() => setOpenPlId(pl.id)} className="text-left min-w-0 flex-1 cursor-pointer">
                               <div className="text-base font-semibold text-white truncate">{pl.name}</div>
                               <div className="text-sm text-[#7f8ba0]">{pl.tracks.length} tracks</div>
@@ -1105,7 +1105,7 @@ export function ExpandedPlayer() {
                   </div>
                   <div className="space-y-1.5">
                     {(searchSrc === 'youtube' ? ytHits : searchSrc === 'library' ? libHits : [...libHits, ...ytHits]).map((t, i) => (
-                      <div key={t.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#13171e] border border-[#232a36]">
+                      <div key={t.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#11141a] border border-white/[0.07]">
                         <button type="button" onClick={() => playTrack(t)} className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer">
                           <MediaThumb src={t.posterUrl} alt={t.title} fallback={<Radio />} className="w-10 h-10 rounded-lg shrink-0" />
                           <div className="min-w-0">
@@ -1128,7 +1128,7 @@ export function ExpandedPlayer() {
 
               {musicTab === 'info' && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-[#13171e] border border-[#232a36] space-y-3">
+                  <div className="p-4 rounded-2xl bg-[#11141a] border border-white/[0.07] space-y-3">
                     <div className="text-lg font-semibold text-white">{playingAudio.title}</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                       {playingAudio.artist && (
@@ -1145,7 +1145,7 @@ export function ExpandedPlayer() {
                       {playingAudio.source && <div className="text-[#aeb8c9]">Source: {playingAudio.source}</div>}
                     </div>
                     {playingAudio.path && (
-                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0b0d10] border border-[#232a36]">
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0b0d10] border border-white/[0.07]">
                         <span className="text-sm font-mono text-[#aeb8c9] truncate">{playingAudio.path}</span>
                         <IconButton
                           icon={<FolderOpen />}

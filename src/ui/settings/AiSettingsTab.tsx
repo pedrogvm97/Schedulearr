@@ -680,7 +680,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
 
             {/* Active Verified Key Summary */}
             {primaryKey && (
-              <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-4">
+              <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                     <Badge tone={primaryKey.valid ? 'ok' : 'danger'}>
@@ -705,25 +705,25 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
 
                 {/* Real Provider Health & Quota Meters (NO hardcoded Gemini values) */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-xl bg-[#13171e] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#11141a] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Rate</div>
                     <div className="text-base font-semibold text-white tabular-nums mt-0.5 truncate" title={primaryKey.rateLimitInfo || probe?.rateLimitInfo}>
                       {probe?.rateLimitInfo || primaryKey.rateLimitInfo || (resolvedProviderRpm > 0 ? `${resolvedProviderRpm} RPM` : '—')}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#13171e] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#11141a] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Today</div>
                     <div className="text-base font-semibold text-white tabular-nums mt-0.5">
                       {config.imagesGeneratedToday || 0} / {resolvedDailyLimit || config.dailyImageQuota}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#13171e] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#11141a] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Success</div>
                     <div className="text-base font-semibold text-[#86efac] tabular-nums mt-0.5">
                       {config.apiMetrics?.totalSuccess ?? primaryKey.successCount ?? 0}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#13171e] border border-[#232a36]">
+                  <div className="p-3 rounded-xl bg-[#11141a] border border-white/[0.07]">
                     <div className="text-sm text-[#7f8ba0]">Errors</div>
                     <div className="text-base font-semibold text-[#fca5a5] tabular-nums mt-0.5">
                       {config.apiMetrics?.totalErrors ?? primaryKey.errorCount ?? 0}
@@ -740,7 +740,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
                 value={primaryKeyInput}
                 onChange={(e) => setPrimaryKeyInput(e.target.value)}
                 placeholder="Gemini / OpenAI / Claude / Groq Key"
-                className="flex-1 min-w-[220px] h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base font-mono text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+                className="flex-1 min-w-[220px] h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base font-mono text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
               />
               <IconButton
                 icon={showPrimaryKey ? <EyeOff /> : <Eye />}
@@ -757,7 +757,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
             </form>
 
             {/* Backup Key Pool */}
-            <div className="pt-4 border-t border-[#232a36] space-y-3">
+            <div className="pt-4 border-t border-white/[0.07] space-y-3">
               <div className="flex items-center gap-2">
                 <span className="text-base font-semibold text-[#cbd4e1]">Pool</span>
                 <Badge tone="neutral">{keyPool.length}</Badge>
@@ -768,7 +768,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
                   {keyPool.map((k) => (
                     <div
                       key={k.id}
-                      className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                      className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                     >
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <Badge tone={k.role === 'primary' ? 'accent' : 'neutral'}>
@@ -884,7 +884,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
               ].map((st) => (
                 <div
                   key={st.key}
-                  className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Badge tone={st.checked ? 'accent' : 'neutral'}>{st.step}</Badge>
@@ -918,7 +918,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
                 />
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
+              <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium text-[#aeb8c9]">Quota</span>
                   <span className="font-semibold text-white tabular-nums">
@@ -932,7 +932,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
                 {providers.map((p, idx) => (
                   <div
                     key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                    className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Badge tone={idx === 0 && p.enabled ? 'accent' : 'neutral'}>#{idx + 1}</Badge>
@@ -1078,7 +1078,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
             />
 
             {/* CPU Threads (1..8) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#232a36]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/[0.07]">
               <div className="flex items-center gap-2.5">
                 <span className="text-base font-medium text-[#cbd4e1]">Threads</span>
                 <Badge tone="accent">{config.cpuThreads || 2}T</Badge>
@@ -1166,7 +1166,7 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
                   }
                 }}
                 placeholder="Custom prompt template"
-                className="w-full p-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none resize-y"
+                className="w-full p-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none resize-y"
               />
             </div>
           </Card>
@@ -1188,14 +1188,14 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#232a36] text-sm font-semibold text-[#aeb8c9]">
+                <tr className="border-b border-white/[0.07] text-sm font-semibold text-[#aeb8c9]">
                   <th className="py-3 px-4">Feature</th>
                   <th className="py-3 px-4">Audiobooks</th>
                   <th className="py-3 px-4">Video</th>
                   <th className="py-3 px-4">Music</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#232a36] text-base">
+              <tbody className="divide-y divide-white/[0.06] text-base">
                 <tr>
                   <td className="py-4 px-4 font-semibold text-white">Master</td>
                   <td className="py-4 px-4">
@@ -1452,9 +1452,9 @@ export function AiSettingsTab({ initialSubTab, initialMedia, onSubTabChange }: A
                 music: <Badge tone="neutral">—</Badge>,
               },
             ].map((row) => (
-              <div key={row.name} className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-3">
+              <div key={row.name} className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
                 <div className="text-base font-semibold text-white">{row.name}</div>
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#232a36]">
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.07]">
                   <div className="space-y-1">
                     <div className="text-sm text-[#7f8ba0]">Books</div>
                     {row.audio}

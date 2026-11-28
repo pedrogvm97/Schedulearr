@@ -246,7 +246,7 @@ export function MediaGradingDialog({
           {categories.map((c) => {
             const val = scores[c.key] ?? 75;
             return (
-              <div key={c.key} className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2.5">
+              <div key={c.key} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-base font-semibold text-white">{c.label}</span>
                   <span className="text-base font-semibold tabular-nums text-[#14b8a6]">{val}</span>
@@ -284,7 +284,7 @@ export function MediaGradingDialog({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Notes"
-            className="w-full p-3 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-white placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+            className="w-full p-3 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-white placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
           />
         </div>
       </div>

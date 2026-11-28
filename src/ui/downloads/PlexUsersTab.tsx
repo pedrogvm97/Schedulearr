@@ -220,9 +220,9 @@ export function PlexUsersTab() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
                     {user.thumb ? (
-                      <img src={user.thumb} alt={user.username} className="w-12 h-12 rounded-full object-cover border border-[#2b3444]" />
+                      <img src={user.thumb} alt={user.username} className="w-12 h-12 rounded-full object-cover border border-white/[0.1]" />
                     ) : (
-                      <div className="w-12 h-12 rounded-full bg-[#1b212b] border border-[#2b3444] flex items-center justify-center font-semibold text-white">
+                      <div className="w-12 h-12 rounded-full bg-[#1b212b] border border-white/[0.1] flex items-center justify-center font-semibold text-white">
                         {(user.username || '?').slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -253,7 +253,7 @@ export function PlexUsersTab() {
                         className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
                           enabled
                             ? 'bg-[#14b8a6]/16 border-[#14b8a6]/50 text-[#5eead4]'
-                            : 'bg-[#0f1217] border-[#232a36] text-[#7f8ba0] hover:text-white'
+                            : 'bg-[#0d1016] border-white/[0.07] text-[#7f8ba0] hover:text-white'
                         } ${user.isOwner ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
                       >
                         {libIcon(lib.type)}
@@ -311,7 +311,7 @@ export function PlexUsersTab() {
                       )
                     }
                     className={`flex items-center gap-2 p-3 rounded-xl border text-sm font-medium cursor-pointer ${
-                      on ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white' : 'bg-[#0f1217] border-[#232a36] text-[#aeb8c9]'
+                      on ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white' : 'bg-[#0d1016] border-white/[0.07] text-[#aeb8c9]'
                     }`}
                   >
                     {libIcon(lib.type)}

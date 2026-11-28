@@ -200,7 +200,7 @@ export function SystemTab({
             </div>
 
             {updateLogs.length > 0 && (
-              <pre className="p-4 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#5eead4] max-h-60 overflow-y-auto whitespace-pre-wrap">
+              <pre className="p-4 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#5eead4] max-h-60 overflow-y-auto whitespace-pre-wrap">
                 {updateLogs.join('\n')}
               </pre>
             )}
@@ -220,7 +220,7 @@ export function SystemTab({
                   <ExternalLink className="w-5 h-5" />
                 </a>
               </div>
-              <pre className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] text-sm font-mono text-[#cbd4e1] max-h-96 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+              <pre className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm font-mono text-[#cbd4e1] max-h-96 overflow-y-auto whitespace-pre-wrap leading-relaxed">
                 {versionInfo.changelog}
               </pre>
             </Card>
@@ -269,7 +269,7 @@ export function SystemTab({
       {/* Support Link */}
       <Card padding="sm" className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <img src="/author.png" alt="Author" className="w-10 h-10 rounded-full object-cover border border-[#2b3444]" />
+          <img src="/author.png" alt="Author" className="w-10 h-10 rounded-full object-cover border border-white/[0.1]" />
           <span className="text-base font-semibold text-white">Schedulearr</span>
         </div>
         <a
@@ -277,7 +277,7 @@ export function SystemTab({
           target="_blank"
           rel="noreferrer"
           title="Support on Ko-fi"
-          className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#fca5a5] hover:bg-[#232b38]"
+          className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#fca5a5] hover:bg-[#232b38]"
         >
           <Heart className="w-5 h-5" />
         </a>
@@ -296,7 +296,7 @@ export function SystemTab({
 
       <Modal open={troubleshoot !== null} onClose={() => setTroubleshoot(null)} title="Command" size="lg" zIndexClass="z-[350]">
         <div className="space-y-3">
-          <pre className="p-4 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#5eead4] whitespace-pre-wrap break-all">
+          <pre className="p-4 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#5eead4] whitespace-pre-wrap break-all">
             {troubleshoot === 'socket' ? socketCmd : permsCmd}
           </pre>
           <div className="flex justify-end">

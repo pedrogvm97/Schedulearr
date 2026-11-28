@@ -228,7 +228,7 @@ export function MusicInspectorDialog({
                 target="_blank"
                 rel="noreferrer"
                 title="Open on YouTube"
-                className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:text-white"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:text-white"
               >
                 <ExternalLink className="w-5 h-5" />
               </a>
@@ -237,7 +237,7 @@ export function MusicInspectorDialog({
         </div>
 
         {lidarrInstances.length > 0 && (
-          <div className="p-4 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-4">
+          <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-base font-semibold text-white">Lidarr</span>
               <Badge tone="neutral">{lidarrInstances.length}</Badge>
@@ -292,7 +292,7 @@ export function MusicInspectorDialog({
                 return (
                   <div
                     key={t.id || idx}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       {t.previewUrl ? (

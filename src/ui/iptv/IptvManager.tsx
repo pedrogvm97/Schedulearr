@@ -283,7 +283,7 @@ function ServerFolderBrowser({
   };
 
   return (
-    <Card padding="sm" className="bg-[#0f1217] space-y-3">
+    <Card padding="sm" className="bg-[#0d1016] space-y-3">
       {roots.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {roots.map((r) => (
@@ -308,7 +308,7 @@ function ServerFolderBrowser({
           onClick={() => parentPath && void loadPath(parentPath)}
         />
         <div
-          className="flex-1 min-w-[160px] h-10 px-3 rounded-lg bg-[#0b0d10] border border-[#232a36] flex items-center text-sm text-[#cbd4e1] truncate"
+          className="flex-1 min-w-[160px] h-10 px-3 rounded-lg bg-[#0b0d10] border border-white/[0.07] flex items-center text-sm text-[#cbd4e1] truncate"
           title={currentPath}
         >
           {currentPath || '/'}
@@ -372,7 +372,7 @@ function ServerFolderBrowser({
               'flex items-center justify-between gap-2 px-3 py-2 rounded-lg border transition-colors',
               selectedPath === sub.path
                 ? 'bg-[#14b8a6]/15 border-[#14b8a6]/45'
-                : 'bg-[#13171e] border-[#232a36] hover:border-[#3c4960]'
+                : 'bg-[#11141a] border-white/[0.07] hover:border-white/[0.16]'
             )}
           >
             <button
@@ -1445,7 +1445,7 @@ export function IptvManager({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#232a36]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-white/[0.07]">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <TextButton
                   size="sm"
@@ -1481,7 +1481,7 @@ export function IptvManager({
                     }
                   }}
                   title="Jump to date"
-                  className="h-10 px-3 rounded-lg bg-[#0b0d10] border border-[#2b3444] text-sm text-[#f4f6f9] focus:border-[#14b8a6] focus:outline-none"
+                  className="h-10 px-3 rounded-lg bg-[#0b0d10] border border-white/[0.1] text-sm text-[#f4f6f9] focus:border-[#14b8a6] focus:outline-none"
                 />
               </div>
 
@@ -1508,8 +1508,8 @@ export function IptvManager({
               <div className="overflow-x-auto">
                 <div className="min-w-[820px]">
                   {/* Time Header */}
-                  <div className="flex border-b border-[#232a36] bg-[#0f1217]">
-                    <div className="w-56 shrink-0 px-4 py-3 border-r border-[#232a36] sticky left-0 z-20 bg-[#0f1217] flex items-center justify-between">
+                  <div className="flex border-b border-white/[0.07] bg-[#0d1016]">
+                    <div className="w-56 shrink-0 px-4 py-3 border-r border-white/[0.07] sticky left-0 z-20 bg-[#0d1016] flex items-center justify-between">
                       <span className="text-sm font-semibold text-[#aeb8c9]">
                         {fmtDayLabel(localDateKey(windowStart))}
                       </span>
@@ -1519,7 +1519,7 @@ export function IptvManager({
                       {timelineTicks.map((t, i) => (
                         <div
                           key={i}
-                          className="px-2.5 py-3 text-sm font-semibold tabular-nums text-[#aeb8c9] border-r border-[#232a36]/60 last:border-r-0"
+                          className="px-2.5 py-3 text-sm font-semibold tabular-nums text-[#aeb8c9] border-r border-white/[0.07]/60 last:border-r-0"
                         >
                           {fmtTimeShort(t)}
                         </div>
@@ -1528,7 +1528,7 @@ export function IptvManager({
                   </div>
 
                   {/* Channel Rows */}
-                  <div className="divide-y divide-[#232a36]">
+                  <div className="divide-y divide-white/[0.06]">
                     {visibleGuideChannels.map((ch) => {
                       const progs = lookupChannelPrograms(epgMap, ch).filter((p) => {
                         const s = safeDate(p.start_time)?.getTime() || 0;
@@ -1542,7 +1542,7 @@ export function IptvManager({
                             type="button"
                             onClick={() => void openChannelSchedule(ch)}
                             title={`Open 7-day schedule for ${ch.cleanName || ch.name}`}
-                            className="w-56 shrink-0 px-3 py-2.5 border-r border-[#232a36] sticky left-0 z-10 bg-[#13171e] hover:bg-[#1b212b] flex items-center gap-2.5 text-left cursor-pointer transition-colors"
+                            className="w-56 shrink-0 px-3 py-2.5 border-r border-white/[0.07] sticky left-0 z-10 bg-[#11141a] hover:bg-[#1b212b] flex items-center gap-2.5 text-left cursor-pointer transition-colors"
                           >
                             <MediaThumb
                               src={ch.logo}
@@ -1567,7 +1567,7 @@ export function IptvManager({
                             )}
                             {progs.length === 0 ? (
                               <div className="h-full flex items-center px-4 text-sm text-[#7f8ba0]">
-                                —
+                                â€”
                               </div>
                             ) : (
                               progs.map((p) => {
@@ -1590,18 +1590,18 @@ export function IptvManager({
                                       setQuickRecord({ channel: ch, program: p });
                                       setShowRecordBrowser(false);
                                     }}
-                                    title={`${p.title} (${fmtTimeShort(p.start_time)}–${fmtTimeShort(p.end_time)})`}
+                                    title={`${p.title} (${fmtTimeShort(p.start_time)}â€“${fmtTimeShort(p.end_time)})`}
                                     style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                                     className={cn(
                                       'absolute top-1.5 bottom-1.5 px-2.5 rounded-lg border text-left overflow-hidden flex flex-col justify-center transition-colors cursor-pointer',
                                       isLive
                                         ? 'bg-[#14b8a6]/18 border-[#14b8a6]/55 text-[#f4f6f9] hover:bg-[#14b8a6]/28'
-                                        : 'bg-[#13171e] border-[#2b3444] text-[#cbd4e1] hover:border-[#14b8a6]/60'
+                                        : 'bg-[#11141a] border-white/[0.1] text-[#cbd4e1] hover:border-[#14b8a6]/60'
                                     )}
                                   >
                                     <div className="text-sm font-semibold truncate">{p.title}</div>
                                     <div className="text-sm text-[#aeb8c9] tabular-nums truncate">
-                                      {fmtTimeShort(p.start_time)}–{fmtTimeShort(p.end_time)}
+                                      {fmtTimeShort(p.start_time)}â€“{fmtTimeShort(p.end_time)}
                                     </div>
                                   </button>
                                 );
@@ -1668,12 +1668,12 @@ export function IptvManager({
                           setQuickRecord({ channel: ch, program: liveProg });
                           setShowRecordBrowser(false);
                         }}
-                        className="w-full p-3 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6]/60 text-left space-y-2 transition-colors cursor-pointer"
+                        className="w-full p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 text-left space-y-2 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <Badge tone="accent">LIVE</Badge>
                           <span className="text-sm tabular-nums text-[#aeb8c9]">
-                            {fmtTimeShort(liveProg.start_time)}–{fmtTimeShort(liveProg.end_time)}
+                            {fmtTimeShort(liveProg.start_time)}â€“{fmtTimeShort(liveProg.end_time)}
                           </span>
                         </div>
                         <div className="text-base font-semibold text-[#f4f6f9] truncate">
@@ -1682,8 +1682,8 @@ export function IptvManager({
                         <ProgressBar percent={pct} height="sm" />
                       </button>
                     ) : (
-                      <div className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] text-sm text-[#7f8ba0]">
-                        —
+                      <div className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm text-[#7f8ba0]">
+                        â€”
                       </div>
                     )}
 
@@ -1694,7 +1694,7 @@ export function IptvManager({
                           setQuickRecord({ channel: ch, program: nextProg });
                           setShowRecordBrowser(false);
                         }}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0b0d10] border border-[#232a36] hover:border-[#3c4960] text-left cursor-pointer"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0b0d10] border border-white/[0.07] hover:border-white/[0.16] text-left cursor-pointer"
                       >
                         <span className="text-sm text-[#cbd4e1] truncate">{nextProg.title}</span>
                         <span className="text-sm tabular-nums text-[#7f8ba0] shrink-0">
@@ -1795,7 +1795,7 @@ export function IptvManager({
                             src={ch.logo}
                             alt={ch.name}
                             fallback={<Tv className="w-5 h-5" />}
-                            className="w-10 h-10 rounded-lg object-contain shrink-0 p-1 bg-[#0f1217] border border-[#232a36]"
+                            className="w-10 h-10 rounded-lg object-contain shrink-0 p-1 bg-[#0d1016] border border-white/[0.07]"
                           />
                         ))}
                       </div>
@@ -1872,9 +1872,9 @@ export function IptvManager({
                         </div>
                         <div className="flex items-center gap-2 flex-wrap text-sm text-[#aeb8c9]">
                           <span>{rec.channel_name}</span>
-                          <span>•</span>
+                          <span>â€¢</span>
                           <span className="tabular-nums">
-                            {fmtTimeShort(rec.start_time)}–{fmtTimeShort(rec.end_time)}
+                            {fmtTimeShort(rec.start_time)}â€“{fmtTimeShort(rec.end_time)}
                           </span>
                           {rec.format && <Badge tone="neutral">{rec.format.toUpperCase()}</Badge>}
                           {(rec.file_size || 0) > 0 && (
@@ -1978,7 +1978,7 @@ export function IptvManager({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#232a36]">
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.07]">
                       {!isSelected && (
                         <IconButton
                           icon={<Check />}
@@ -2217,7 +2217,7 @@ export function IptvManager({
                 />
               )}
 
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#232a36] flex-wrap">
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.07] flex-wrap">
                 <div className="flex items-center gap-2.5">
                   <Switch
                     checked={ruleCheckMissing}
@@ -2341,13 +2341,13 @@ export function IptvManager({
                         'flex items-center justify-between gap-3 p-3 rounded-xl border',
                         isLive
                           ? 'bg-[#14b8a6]/12 border-[#14b8a6]/45'
-                          : 'bg-[#0f1217] border-[#232a36]'
+                          : 'bg-[#0d1016] border-white/[0.07]'
                       )}
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-semibold tabular-nums text-[#5eead4]">
-                            {fmtTimeShort(p.start_time)}–{fmtTimeShort(p.end_time)}
+                            {fmtTimeShort(p.start_time)}â€“{fmtTimeShort(p.end_time)}
                           </span>
                           {isLive && <Badge tone="accent">LIVE</Badge>}
                         </div>
@@ -2411,7 +2411,7 @@ export function IptvManager({
       >
         {quickRecord && (
           <div className="space-y-4">
-            <Card padding="sm" className="bg-[#0f1217] flex items-center gap-3">
+            <Card padding="sm" className="bg-[#0d1016] flex items-center gap-3">
               <MediaThumb
                 src={quickRecord.channel.logo}
                 alt={quickRecord.channel.name}
@@ -2423,8 +2423,8 @@ export function IptvManager({
                   {quickRecord.program.title}
                 </div>
                 <div className="text-sm text-[#aeb8c9] tabular-nums">
-                  {quickRecord.channel.cleanName || quickRecord.channel.name} •{' '}
-                  {fmtTimeShort(quickRecord.program.start_time)}–
+                  {quickRecord.channel.cleanName || quickRecord.channel.name} â€¢{' '}
+                  {fmtTimeShort(quickRecord.program.start_time)}â€“
                   {fmtTimeShort(quickRecord.program.end_time)}
                 </div>
               </div>
@@ -2673,7 +2673,7 @@ export function IptvManager({
                         'flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-colors',
                         checked
                           ? 'bg-[#14b8a6]/14 border-[#14b8a6]/50'
-                          : 'bg-[#0f1217] border-[#232a36]'
+                          : 'bg-[#0d1016] border-white/[0.07]'
                       )}
                     >
                       <button

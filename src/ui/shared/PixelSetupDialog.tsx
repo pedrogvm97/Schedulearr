@@ -126,7 +126,7 @@ export function PixelSetupDialog({
               setOutput('');
             }}
           >
-            Pixel 6–10
+            Pixel 6â€“10
           </TextButton>
         </div>
 
@@ -134,7 +134,7 @@ export function PixelSetupDialog({
 
         {tab === 'pixel1' ? (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0b0d10] border border-[#232a36]">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07]">
               <code className="text-sm font-mono text-[#5eead4] truncate">adb tcpip 5555</code>
               <IconButton
                 icon={<Copy />}
@@ -190,7 +190,7 @@ export function PixelSetupDialog({
         )}
 
         {output && (
-          <pre className="p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm font-mono text-[#cbd4e1] whitespace-pre-wrap max-h-48 overflow-y-auto">
+          <pre className="p-3 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm font-mono text-[#cbd4e1] whitespace-pre-wrap max-h-48 overflow-y-auto">
             {output}
           </pre>
         )}

@@ -115,7 +115,7 @@ interface VideoAiState {
 const PRIORITY_OPTIONS = [
   { value: 'recently_added', label: 'Newest' },
   { value: 'oldest_added', label: 'Oldest' },
-  { value: 'alphabetical', label: 'A–Z' },
+  { value: 'alphabetical', label: 'Aâ€“Z' },
   { value: 'smallest_size', label: 'Smallest' },
 ];
 
@@ -417,7 +417,7 @@ export function VideoAiSection() {
             </div>
           </div>
 
-          <div className="space-y-2 p-4 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="space-y-2 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-[#aeb8c9] truncate" title={state.cpu?.model || 'CPU'}>
                 {state.cpu?.model || (loading ? '...' : 'CPU')}
@@ -428,7 +428,7 @@ export function VideoAiSection() {
             </div>
             <ProgressBar percent={cpuPct} tone={cpuTone} />
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Badge tone="neutral">{state.cpu?.cores ?? '—'} Cores</Badge>
+              <Badge tone="neutral">{state.cpu?.cores ?? 'â€”'} Cores</Badge>
               <Badge tone="accent">{state.cpuThreads}T</Badge>
             </div>
           </div>
@@ -454,7 +454,7 @@ export function VideoAiSection() {
 
           {/* Active Job */}
           {state.cpu?.currentJob && (
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0f1217] border border-[#14b8a6]/40">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0d1016] border border-[#14b8a6]/40">
               <span className="text-base font-semibold text-white truncate">
                 {state.cpu.currentJob.title}
               </span>
@@ -483,7 +483,7 @@ export function VideoAiSection() {
               {state.libraries.map((lib) => (
                 <div
                   key={lib.id}
-                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="text-base font-semibold text-white truncate">{lib.name}</span>
@@ -524,7 +524,7 @@ export function VideoAiSection() {
                 className={`inline-flex items-center gap-2 h-11 px-3.5 rounded-xl border text-base font-medium transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#14b8a6]/16 border-[#14b8a6]/55 text-white'
-                    : 'bg-[#0f1217] border-[#232a36] text-[#aeb8c9] hover:border-[#3c4960] hover:text-white'
+                    : 'bg-[#0d1016] border-white/[0.07] text-[#aeb8c9] hover:border-white/[0.16] hover:text-white'
                 }`}
               >
                 <span className="text-lg leading-none">{lang.flag}</span>
@@ -559,7 +559,7 @@ export function VideoAiSection() {
             {state.queue.slice(0, 60).map((item, idx) => (
               <div
                 key={item.id || `${item.videoPath}-${idx}`}
-                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -605,7 +605,7 @@ export function VideoAiSection() {
             {state.subtitles.map((sub) => (
               <div
                 key={sub.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -636,7 +636,7 @@ export function VideoAiSection() {
                     href={`/api/theater/subtitles?fetchVttPath=${encodeURIComponent(sub.sub_path)}`}
                     download
                     title="Download subtitle file"
-                    className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg bg-[#1b212b] border border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
+                    className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
                   >
                     <Download className="w-5 h-5" />
                   </a>
@@ -691,7 +691,7 @@ export function VideoAiSection() {
             {filteredHistory.map((h) => (
               <div
                 key={h.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]"
+                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

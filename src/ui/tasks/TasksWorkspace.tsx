@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
@@ -36,12 +36,12 @@ import {
   RotateCcw,
   Settings,
   ShieldAlert,
+  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Square,
   Terminal,
   Trash2,
-  Tv,
   Upload,
   Video,
   Wand2,
@@ -58,13 +58,14 @@ import {
   Switch,
   Select,
   SearchBar,
-  IconTabs,
   Card,
   Badge,
   ProgressBar,
   PageHeader,
   EmptyState,
   MediaThumb,
+  Popover,
+  MenuSection,
 } from '@/ui/primitives';
 import { UnifiedCleanerDialog } from '@/ui/shared';
 import {
@@ -86,6 +87,13 @@ type LogLevelFilter = 'all' | 'info' | 'warn' | 'error';
 type LogScopeFilter = 'all' | 'stt' | 'scheduler' | 'pixel' | 'streamguard' | 'dvr' | 'media' | 'system';
 
 const VALID_TABS: TaskTab[] = ['audiobooks', 'tv_movies', 'music', 'photos', 'system'];
+const TASK_TAB_LABELS: Record<TaskTab, string> = {
+  audiobooks: 'Books',
+  tv_movies: 'Video',
+  music: 'Music',
+  photos: 'Photos',
+  system: 'System',
+};
 const ARR_INTERVAL_PRESETS = [15, 30, 60, 120, 360, 720];
 const ARR_BATCH_PRESETS = [1, 5, 10, 20, 50];
 const CAL_INTERVAL_PRESETS = [5, 10, 15, 30, 60, 120];
@@ -244,8 +252,6 @@ function photoStatusLabel(status: string): string {
 }
 
 export function TasksWorkspace() {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const initialTab = useMemo<TaskTab>(() => {
@@ -282,21 +288,12 @@ export function TasksWorkspace() {
 
   const inFlightRef = useRef<boolean>(false);
 
-  // Sync tab with URL changes
+  // Sync tab with URL changes (driven by left nested navigation)
   useEffect(() => {
     const q = searchParams.get('tab') as TaskTab | null;
-    if (q && VALID_TABS.includes(q) && q !== activeTab) {
-      setActiveTab(q);
-    }
-  }, [searchParams, activeTab]);
-
-  const handleTabChange = (nextId: string) => {
-    const nextTab = (VALID_TABS.includes(nextId as TaskTab) ? nextId : 'audiobooks') as TaskTab;
-    setActiveTab(nextTab);
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', nextTab);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  };
+    const next: TaskTab = q && VALID_TABS.includes(q) ? q : 'audiobooks';
+    setActiveTab(next);
+  }, [searchParams]);
 
   const fetchTasks = useCallback(async (manual = false) => {
     if (inFlightRef.current && !manual) return;
@@ -613,63 +610,34 @@ export function TasksWorkspace() {
       {/* Top PageHeader */}
       <PageHeader
         title="Tasks"
-        tabs={
-          <IconTabs
-            activeId={activeTab}
-            onChange={handleTabChange}
-            items={[
-              {
-                id: 'audiobooks',
-                icon: <BookOpen />,
-                title: 'Audiobooks — Studio Pipelines & Queue',
-                badge: queuedBooks.length > 0 ? queuedBooks.length : undefined,
-              },
-              {
-                id: 'tv_movies',
-                icon: <Tv />,
-                title: 'TV & Movies — Arr, Calendar, EPG & DVR',
-                badge:
-                  activeDvr.length + scheduledDvr.length > 0
-                    ? activeDvr.length + scheduledDvr.length
-                    : undefined,
-              },
-              {
-                id: 'music',
-                icon: <Music />,
-                title: 'Music — Active Downloads & Transfers',
-                badge: activeTransfers.length > 0 ? activeTransfers.length : undefined,
-              },
-              {
-                id: 'photos',
-                icon: <ImageIcon />,
-                title: 'Photos — Pixel Backup Suite',
-                badge:
-                  photoMetrics.stagedCount + photoMetrics.phoneCount > 0
-                    ? photoMetrics.stagedCount + photoMetrics.phoneCount
-                    : undefined,
-              },
-              {
-                id: 'system',
-                icon: <Terminal />,
-                title: 'System — Resources & Logs',
-                badge: failedItems.length > 0 ? failedItems.length : undefined,
-              },
-            ]}
-          />
-        }
+        subtitle={TASK_TAB_LABELS[activeTab]}
         actions={
-          <>
-            <Badge tone={activeCount > 0 ? 'accent' : 'neutral'} title="Active tasks">
-              <Activity className="w-4 h-4" />
-              {activeCount}
-            </Badge>
-            <Badge tone={queuedCount > 0 ? 'info' : 'neutral'} title="Queued tasks">
-              <Layers className="w-4 h-4" />
-              {queuedCount}
-            </Badge>
+          <div className="flex items-center gap-1.5">
+            <div className="hidden sm:flex items-center gap-3 mr-2 text-sm tabular-nums text-[#8794a8]">
+              <span className="inline-flex items-center gap-1.5" title="Active tasks">
+                <span className={cn('w-2 h-2 rounded-full', activeCount > 0 ? 'bg-[#14b8a6]' : 'bg-[#4f596b]')} />
+                <span className="text-white font-medium">{activeCount}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5" title="Queued tasks">
+                <Layers className="w-4 h-4 text-[#657185]" />
+                <span>{queuedCount}</span>
+              </span>
+              {failedItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setErrorsModalOpen(true)}
+                  title="Open Error Diagnostics"
+                  className="inline-flex items-center gap-1.5 text-[#fca5a5] hover:text-white cursor-pointer"
+                >
+                  <AlertTriangle className="w-4 h-4" />
+                  <span>{failedItems.length}</span>
+                </button>
+              )}
+            </div>
             <IconButton
+              size="sm"
               icon={aiPaused ? <Play /> : <Pause />}
-              variant={aiPaused ? 'warning' : 'default'}
+              variant={aiPaused ? 'warning' : 'ghost'}
               title={aiPaused ? 'Resume all AI tasks' : 'Pause all AI tasks'}
               loading={Boolean(busyMap.globalAiPause)}
               onClick={() =>
@@ -677,29 +645,32 @@ export function TasksWorkspace() {
               }
             />
             <IconButton
+              size="sm"
               icon={<Trash2 />}
               variant="ghost"
               title="Clean generated AI assets"
               onClick={() => setCleanerOpen(true)}
             />
             <IconButton
+              size="sm"
               icon={<RefreshCw />}
+              variant="ghost"
               title="Refresh tasks telemetry"
               loading={refreshing}
               onClick={() => void fetchTasks(true)}
             />
-          </>
+          </div>
         }
       />
 
       {/* Conditional Stream Guard Active Banner */}
       {streamGuard?.isThrottled && (
-        <div className="rounded-2xl bg-[#f59e0b]/12 border border-[#f59e0b]/45 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-xl bg-[#f59e0b]/10 border border-[#f59e0b]/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-2 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <ShieldAlert className="w-6 h-6 text-[#f59e0b] shrink-0" />
-              <span className="text-lg font-semibold text-[#fcd34d]">Stream Guard</span>
-              <Badge tone="warn">Throttled</Badge>
+              <ShieldAlert className="w-5 h-5 text-[#f59e0b] shrink-0" />
+              <span className="text-base font-semibold text-[#fcd34d]">Stream Guard</span>
+              <Badge dot tone="warn">Throttled</Badge>
               {Array.isArray(streamGuard.pausedTorrentHashes) &&
                 streamGuard.pausedTorrentHashes.length > 0 && (
                   <Badge tone="warn" title="Paused qBittorrent downloads">
@@ -712,12 +683,12 @@ export function TasksWorkspace() {
                 {streamGuard.activeStreams.map((s: any, idx: number) => (
                   <span
                     key={s.id || `${s.title}-${idx}`}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0f1217]/90 border border-[#f59e0b]/35 text-sm text-[#f4f6f9]"
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#090a0d]/80 border border-white/[0.08] text-sm text-[#f2f4f8]"
                   >
-                    <span className="font-semibold truncate max-w-[200px]">{s.title}</span>
-                    <span className="text-[#aeb8c9]">{s.user}</span>
+                    <span className="font-medium truncate max-w-[200px]">{s.title}</span>
+                    <span className="text-[#8794a8]">{s.user}</span>
                     <span className="tabular-nums text-[#fcd34d]">{s.bandwidthMbps} Mbps</span>
-                    {s.isTranscoding && <Badge tone="warn">Transcode</Badge>}
+                    {s.isTranscoding && <Badge dot tone="warn">Transcode</Badge>}
                   </span>
                 ))}
               </div>
@@ -725,6 +696,7 @@ export function TasksWorkspace() {
           </div>
           <div className="shrink-0">
             <TextButton
+              size="sm"
               variant="warning"
               title="Override Stream Guard and disable throttling"
               disabled={Boolean(busyMap.streamGuardOverride)}
@@ -741,35 +713,38 @@ export function TasksWorkspace() {
         </div>
       )}
 
-      {/* Collapsible Overview Command Deck */}
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Collapsible Overview Strip (Flat hairline-divided surface — zero nested boxes) */}
+      <div className="rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden">
+        <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.06]">
           <div className="flex items-center gap-2.5">
-            <span className="text-lg font-semibold text-[#f4f6f9]">Overview</span>
-            <Badge tone="accent">{processingSummary?.totalPercent ?? 0}%</Badge>
-            {failedItems.length > 0 && (
-              <Badge tone="danger">{failedItems.length}</Badge>
-            )}
+            <span className="text-base font-semibold text-white">Overview</span>
+            <span className="text-sm font-medium tabular-nums text-[#5eead4]">
+              {processingSummary?.totalPercent ?? 0}%
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {overviewOpen && (
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0f1217] border border-[#232a36]">
-                <TextButton
-                  size="sm"
-                  active={metricMode === 'duration'}
+              <div className="inline-flex items-center rounded-lg bg-white/[0.03] p-0.5">
+                <button
+                  type="button"
                   onClick={() => setMetricMode('duration')}
-                  className="h-9 px-3"
+                  className={cn(
+                    'h-8 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer',
+                    metricMode === 'duration' ? 'bg-white/[0.1] text-white' : 'text-[#8794a8] hover:text-white'
+                  )}
                 >
                   Duration
-                </TextButton>
-                <TextButton
-                  size="sm"
-                  active={metricMode === 'units'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setMetricMode('units')}
-                  className="h-9 px-3"
+                  className={cn(
+                    'h-8 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer',
+                    metricMode === 'units' ? 'bg-white/[0.1] text-white' : 'text-[#8794a8] hover:text-white'
+                  )}
                 >
                   Units
-                </TextButton>
+                </button>
               </div>
             )}
             <IconButton
@@ -783,38 +758,38 @@ export function TasksWorkspace() {
         </div>
 
         {overviewOpen && (
-          <div className="space-y-4">
-            {/* 4 KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[#aeb8c9]">Progress</span>
-                  <span className="text-sm font-semibold tabular-nums text-[#5eead4]">
+          <div>
+            {/* 4 KPIs in ONE flat hairline-divided strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06] border-b border-white/[0.06]">
+              <div className="p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                  <span>Progress</span>
+                  <span className="tabular-nums text-[#9aa6b8]">
                     {processingSummary?.totalDone ?? 0}/{processingSummary?.totalUnits ?? 0}
                   </span>
                 </div>
-                <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">
+                <div className="text-2xl font-semibold tabular-nums text-white">
                   {processingSummary?.totalPercent ?? 0}%
                 </div>
                 <ProgressBar percent={processingSummary?.totalPercent ?? 0} tone="accent" height="sm" />
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[#aeb8c9]">Queue</span>
-                  <Badge tone={activeCount > 0 ? 'accent' : 'neutral'}>{activeCount}</Badge>
+              <div className="p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                  <span>Queue</span>
+                  <span className="tabular-nums text-[#9aa6b8]">{activeCount} active</span>
                 </div>
-                <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">{queuedCount}</div>
+                <div className="text-2xl font-semibold tabular-nums text-white">{queuedCount}</div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[#aeb8c9]">Time</span>
+              <div className="p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                  <span>Time</span>
                   {processingSummary?.longestTaskLabel && (
-                    <Badge tone="neutral">{processingSummary.longestTaskLabel}</Badge>
+                    <span className="text-xs text-[#657185] truncate">{processingSummary.longestTaskLabel}</span>
                   )}
                 </div>
-                <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">
+                <div className="text-2xl font-semibold tabular-nums text-white">
                   {processingSummary?.totalDurationFormatted || '0s'}
                 </div>
               </div>
@@ -824,25 +799,20 @@ export function TasksWorkspace() {
                 type="button"
                 title="Open Error Diagnostics"
                 onClick={() => setErrorsModalOpen(true)}
-                className={cn(
-                  'text-left p-3.5 rounded-xl border transition-colors cursor-pointer space-y-2',
-                  failedItems.length > 0
-                    ? 'bg-[#ef4444]/10 border-[#ef4444]/40 hover:border-[#ef4444]'
-                    : 'bg-[#0f1217] border-[#232a36] hover:border-[#3c4960]'
-                )}
+                className="text-left p-4 hover:bg-white/[0.03] transition-colors cursor-pointer space-y-1.5"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[#aeb8c9]">Errors</span>
+                <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                  <span>Errors</span>
                   {failedItems.length > 0 ? (
-                    <AlertTriangle className="w-5 h-5 text-[#ef4444]" />
+                    <span className="w-2 h-2 rounded-full bg-[#ef4444]" />
                   ) : (
-                    <CheckCircle2 className="w-5 h-5 text-[#22c55e]" />
+                    <span className="w-2 h-2 rounded-full bg-[#22c55e]" />
                   )}
                 </div>
                 <div
                   className={cn(
                     'text-2xl font-semibold tabular-nums',
-                    failedItems.length > 0 ? 'text-[#fca5a5]' : 'text-[#86efac]'
+                    failedItems.length > 0 ? 'text-[#fca5a5]' : 'text-white'
                   )}
                 >
                   {failedItems.length}
@@ -850,9 +820,9 @@ export function TasksWorkspace() {
               </button>
             </div>
 
-            {/* Workload Bar Chart */}
+            {/* Workload Breakdown (flat hairline rows) */}
             {workloadTasks.length > 0 && (
-              <div className="space-y-3 pt-1">
+              <div className="divide-y divide-white/[0.06]">
                 {workloadTasks.map((t) => {
                   const barPct =
                     metricMode === 'duration'
@@ -862,22 +832,19 @@ export function TasksWorkspace() {
                       : Number(t.percent || 0);
 
                   return (
-                    <div
-                      key={t.key}
-                      className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2"
-                    >
+                    <div key={t.key} className="px-4 py-3 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-base font-semibold text-[#f4f6f9]">{t.label}</span>
+                          <span className="text-sm font-medium text-white">{t.label}</span>
                           {t.isLongest && metricMode === 'duration' && (
-                            <Badge tone="warn">Peak</Badge>
+                            <Badge dot tone="warn">Peak</Badge>
                           )}
                         </div>
-                        <div className="flex items-center gap-2.5 text-sm tabular-nums">
-                          <span className="text-[#aeb8c9]">
+                        <div className="flex items-center gap-3 text-sm tabular-nums">
+                          <span className="text-[#8794a8]">
                             {t.done}/{t.total}
                           </span>
-                          <span className="font-semibold text-[#f4f6f9]">
+                          <span className="font-medium text-white">
                             {metricMode === 'duration' ? t.durationFormatted : `${t.percent}%`}
                           </span>
                         </div>
@@ -889,21 +856,20 @@ export function TasksWorkspace() {
                         height="sm"
                       />
 
-                      {/* STT Cross-Library Pills */}
                       {(t.key === 'stt' || t.isCrossLibrary) &&
                         Array.isArray(t.breakdown) &&
                         t.breakdown.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-xs text-[#7b879c]">
                             {t.breakdown.map((b: any) => (
-                              <Badge
+                              <span
                                 key={b.id}
-                                tone="neutral"
+                                className="tabular-nums"
                                 title={`${b.label}: ${b.done}/${b.total} ${b.unit} (${formatDurationHuman(
                                   Math.round((b.durationMs || 0) / 1000)
                                 )})`}
                               >
-                                {b.label} {b.done}/{b.total}
-                              </Badge>
+                                {b.label} <span className="text-[#cbd4e1]">{b.done}/{b.total}</span>
+                              </span>
                             ))}
                           </div>
                         )}
@@ -914,7 +880,7 @@ export function TasksWorkspace() {
             )}
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Initial Loading State */}
       {loading && !data ? (
@@ -926,25 +892,25 @@ export function TasksWorkspace() {
           {/* ── TAB 1: AUDIOBOOKS ── */}
           {activeTab === 'audiobooks' && (
             <div className="space-y-5">
-              {/* Dual Pipeline Cards */}
+              {/* Dual Pipeline Panels */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Local CPU Pipeline */}
-                <Card className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden flex flex-col">
+                  <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <Cpu className="w-5 h-5 text-[#14b8a6] shrink-0" />
-                      <span className="text-lg font-semibold text-[#f4f6f9]">Local</span>
-                      <Badge tone={isLocalActive ? 'accent' : aiPaused ? 'warn' : 'neutral'}>
+                      <span className="text-base font-semibold text-white">Local</span>
+                      <Badge dot tone={isLocalActive ? 'accent' : aiPaused ? 'warn' : 'neutral'}>
                         {isLocalActive ? 'Running' : aiPaused ? 'Paused' : 'Idle'}
                       </Badge>
                       {studioConfig.sttEngine && (
-                        <Badge tone="neutral">{studioConfig.sttEngine}</Badge>
+                        <span className="text-xs text-[#657185] truncate">{studioConfig.sttEngine}</span>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       <IconButton
                         size="sm"
-                        variant="primary"
+                        variant="ghost"
                         icon={<Play />}
                         title="Run Local CPU pipeline (Audio to Text & Voice)"
                         loading={Boolean(busyMap.runLocal)}
@@ -958,7 +924,7 @@ export function TasksWorkspace() {
                       <IconButton
                         size="sm"
                         icon={aiPaused ? <Play /> : <Pause />}
-                        variant={aiPaused ? 'warning' : 'default'}
+                        variant={aiPaused ? 'warning' : 'ghost'}
                         title={aiPaused ? 'Resume audiobook worker' : 'Pause audiobook worker'}
                         loading={Boolean(busyMap.toggleWorkerLocal)}
                         onClick={() =>
@@ -971,77 +937,75 @@ export function TasksWorkspace() {
                     </div>
                   </div>
 
-                  {/* Audio -> Text */}
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Mic className="w-5 h-5 text-[#14b8a6]" />
-                        <span className="text-base font-semibold text-[#f4f6f9]">Text</span>
+                  <div className="divide-y divide-white/[0.06] flex-1">
+                    {/* Audio -> Text */}
+                    <div className="px-4 py-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-sm font-medium text-white">
+                          <Mic className="w-4 h-4 text-[#14b8a6]" />
+                          <span>Text</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm tabular-nums">
+                          <span className="text-white font-medium">{sttTotals.done}/{sttTotals.total}</span>
+                          {sttTotals.failed > 0 && <Badge tone="danger">{sttTotals.failed}</Badge>}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Badge tone="accent">
-                          {sttTotals.done}/{sttTotals.total}
-                        </Badge>
-                        {sttTotals.failed > 0 && <Badge tone="danger">{sttTotals.failed}</Badge>}
-                      </div>
+                      <ProgressBar
+                        percent={sttTotals.total > 0 ? Math.round((sttTotals.done / sttTotals.total) * 100) : 0}
+                        tone="accent"
+                        height="sm"
+                      />
                     </div>
-                    <ProgressBar
-                      percent={sttTotals.total > 0 ? Math.round((sttTotals.done / sttTotals.total) * 100) : 0}
-                      tone="accent"
-                      height="sm"
-                    />
-                  </div>
 
-                  {/* Audio -> Voice */}
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Headphones className="w-5 h-5 text-[#22c55e]" />
-                        <span className="text-base font-semibold text-[#f4f6f9]">Voice</span>
+                    {/* Audio -> Voice */}
+                    <div className="px-4 py-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-sm font-medium text-white">
+                          <Headphones className="w-4 h-4 text-[#9aa6b8]" />
+                          <span>Voice</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm tabular-nums">
+                          <span className="text-white font-medium">{voiceTotals.done}/{voiceTotals.total}</span>
+                          {voiceTotals.failed > 0 && <Badge tone="danger">{voiceTotals.failed}</Badge>}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Badge tone="ok">
-                          {voiceTotals.done}/{voiceTotals.total}
-                        </Badge>
-                        {voiceTotals.failed > 0 && <Badge tone="danger">{voiceTotals.failed}</Badge>}
-                      </div>
+                      <ProgressBar
+                        percent={
+                          voiceTotals.total > 0 ? Math.round((voiceTotals.done / voiceTotals.total) * 100) : 0
+                        }
+                        tone="accent"
+                        height="sm"
+                      />
                     </div>
-                    <ProgressBar
-                      percent={
-                        voiceTotals.total > 0 ? Math.round((voiceTotals.done / voiceTotals.total) * 100) : 0
-                      }
-                      tone="ok"
-                      height="sm"
-                    />
                   </div>
 
                   {/* Live step telemetry */}
-                  <div className="px-3.5 py-2.5 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm text-[#aeb8c9] truncate" title={studioStatus.currentStep || studioStatus.idleReason}>
+                  <div className="px-4 py-2.5 border-t border-white/[0.06] bg-white/[0.015] text-xs text-[#7b879c] truncate" title={studioStatus.currentStep || studioStatus.idleReason}>
                     {isLocalActive
                       ? `${studioStatus.activeBookTitle || ''} · ${studioStatus.currentStep || ''}`
                       : studioStatus.idleReason || 'Idle'}
                   </div>
-                </Card>
+                </div>
 
                 {/* Cloud API Pipeline */}
-                <Card className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden flex flex-col">
+                  <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <Cloud className="w-5 h-5 text-[#38bdf8] shrink-0" />
-                      <span className="text-lg font-semibold text-[#f4f6f9]">Cloud</span>
-                      <Badge tone={isCloudActive ? 'info' : aiPaused ? 'warn' : 'neutral'}>
+                      <Cloud className="w-5 h-5 text-[#14b8a6] shrink-0" />
+                      <span className="text-base font-semibold text-white">Cloud</span>
+                      <Badge dot tone={isCloudActive ? 'accent' : aiPaused ? 'warn' : 'neutral'}>
                         {isCloudActive ? 'Running' : aiPaused ? 'Paused' : 'Idle'}
                       </Badge>
                       {(studioConfig.detectedProvider || studioConfig.artProvider) && (
-                        <Badge tone="neutral">
+                        <span className="text-xs text-[#657185] truncate">
                           {studioConfig.detectedProvider || studioConfig.artProvider}
-                        </Badge>
+                        </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       <IconButton
                         size="sm"
-                        variant="primary"
+                        variant="ghost"
                         icon={<Play />}
                         title="Run Cloud API pipeline (Text to Scenes & Art)"
                         loading={Boolean(busyMap.runCloud)}
@@ -1055,7 +1019,7 @@ export function TasksWorkspace() {
                       <IconButton
                         size="sm"
                         icon={aiPaused ? <Play /> : <Pause />}
-                        variant={aiPaused ? 'warning' : 'default'}
+                        variant={aiPaused ? 'warning' : 'ghost'}
                         title={aiPaused ? 'Resume audiobook worker' : 'Pause audiobook worker'}
                         loading={Boolean(busyMap.toggleWorkerCloud)}
                         onClick={() =>
@@ -1068,80 +1032,75 @@ export function TasksWorkspace() {
                     </div>
                   </div>
 
-                  {/* Text -> Scenes */}
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Wand2 className="w-5 h-5 text-[#f59e0b]" />
-                        <span className="text-base font-semibold text-[#f4f6f9]">Scenes</span>
+                  <div className="divide-y divide-white/[0.06] flex-1">
+                    {/* Text -> Scenes */}
+                    <div className="px-4 py-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-sm font-medium text-white">
+                          <Wand2 className="w-4 h-4 text-[#9aa6b8]" />
+                          <span>Scenes</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm tabular-nums">
+                          <span className="text-white font-medium">{sceneTotals.doneChapters}/{sceneTotals.totalChapters}</span>
+                          <span className="text-xs text-[#7b879c]" title="Detected scenes">{sceneTotals.detectedScenes}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Badge tone="warn">
-                          {sceneTotals.doneChapters}/{sceneTotals.totalChapters}
-                        </Badge>
-                        <Badge tone="neutral" title="Detected scenes">
-                          {sceneTotals.detectedScenes}
-                        </Badge>
-                      </div>
+                      <ProgressBar
+                        percent={
+                          sceneTotals.totalChapters > 0
+                            ? Math.round((sceneTotals.doneChapters / sceneTotals.totalChapters) * 100)
+                            : 0
+                        }
+                        tone="accent"
+                        height="sm"
+                      />
                     </div>
-                    <ProgressBar
-                      percent={
-                        sceneTotals.totalChapters > 0
-                          ? Math.round((sceneTotals.doneChapters / sceneTotals.totalChapters) * 100)
-                          : 0
-                      }
-                      tone="warn"
-                      height="sm"
-                    />
-                  </div>
 
-                  {/* Scenes -> Art */}
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Palette className="w-5 h-5 text-[#38bdf8]" />
-                        <span className="text-base font-semibold text-[#f4f6f9]">Art</span>
+                    {/* Scenes -> Art */}
+                    <div className="px-4 py-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-sm font-medium text-white">
+                          <Palette className="w-4 h-4 text-[#9aa6b8]" />
+                          <span>Art</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm tabular-nums">
+                          <span className="text-white font-medium">{artTotals.doneChapters}/{artTotals.totalChapters}</span>
+                          <span className="text-xs text-[#7b879c]" title="Painted scenes">{artTotals.keptScenes}</span>
+                          {artTotals.failedChapters > 0 && (
+                            <Badge tone="danger">{artTotals.failedChapters}</Badge>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Badge tone="info">
-                          {artTotals.doneChapters}/{artTotals.totalChapters}
-                        </Badge>
-                        <Badge tone="neutral" title="Painted scenes">
-                          {artTotals.keptScenes}
-                        </Badge>
-                        {artTotals.failedChapters > 0 && (
-                          <Badge tone="danger">{artTotals.failedChapters}</Badge>
-                        )}
-                      </div>
+                      <ProgressBar
+                        percent={
+                          artTotals.totalChapters > 0
+                            ? Math.round((artTotals.doneChapters / artTotals.totalChapters) * 100)
+                            : 0
+                        }
+                        tone="accent"
+                        height="sm"
+                      />
                     </div>
-                    <ProgressBar
-                      percent={
-                        artTotals.totalChapters > 0
-                          ? Math.round((artTotals.doneChapters / artTotals.totalChapters) * 100)
-                          : 0
-                      }
-                      tone="info"
-                      height="sm"
-                    />
                   </div>
 
                   {/* Daily Quota + Reset */}
-                  <div className="p-3 rounded-xl bg-[#0b0d10] border border-[#232a36] flex items-center gap-3">
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium text-[#aeb8c9]">Quota</span>
-                        <span className="font-semibold tabular-nums text-[#f4f6f9]">
+                  <div className="px-4 py-2.5 border-t border-white/[0.06] bg-white/[0.015] flex items-center gap-3">
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[#8794a8]">Quota</span>
+                        <span className="font-medium tabular-nums text-white">
                           {quotaUsed} / {quotaMax}
                         </span>
                       </div>
                       <ProgressBar
                         percent={quotaPct}
-                        tone={quotaPct >= 100 ? 'warn' : 'info'}
+                        tone={quotaPct >= 100 ? 'warn' : 'accent'}
                         height="sm"
                       />
                     </div>
                     <IconButton
                       size="sm"
+                      variant="ghost"
                       icon={<RotateCcw />}
                       title="Reset daily image quota counter to 0"
                       loading={Boolean(busyMap.resetQuota)}
@@ -1153,7 +1112,7 @@ export function TasksWorkspace() {
                       }
                     />
                   </div>
-                </Card>
+                </div>
               </div>
 
               {/* Queued Books Section */}
@@ -1205,7 +1164,7 @@ export function TasksWorkspace() {
                     <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#232a36] text-sm font-semibold text-[#aeb8c9]">
+                          <tr className="border-b border-white/[0.07] text-sm font-semibold text-[#aeb8c9]">
                             <th className="py-3 pr-4">Book</th>
                             <th className="py-3 px-2 text-center">Auto</th>
                             <th className="py-3 px-2 text-center">Text</th>
@@ -1215,7 +1174,7 @@ export function TasksWorkspace() {
                             <th className="py-3 pl-3 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#232a36]">
+                        <tbody className="divide-y divide-white/[0.06]">
                           {queuedBooks.map((book) => {
                             const meta = parseBookMeta(book.title);
                             const author = canonicalizeAuthor(book.author).author;
@@ -1229,14 +1188,14 @@ export function TasksWorkspace() {
                             );
 
                             return (
-                              <tr key={book.book_key} className="hover:bg-[#0f1217]/70 transition-colors">
+                              <tr key={book.book_key} className="hover:bg-[#0d1016]/70 transition-colors">
                                 <td className="py-3.5 pr-4 min-w-[260px]">
                                   <div className="flex items-center gap-3 min-w-0">
                                     <MediaThumb
                                       src={cover}
                                       alt={meta.cleanTitle}
                                       fallback={<BookOpen />}
-                                      className="w-12 h-16 rounded-lg shrink-0 border border-[#232a36]"
+                                      className="w-12 h-16 rounded-lg shrink-0 border border-white/[0.07]"
                                     />
                                     <div className="min-w-0 flex-1 space-y-1">
                                       <div className="flex items-center gap-2 min-w-0">
@@ -1372,7 +1331,7 @@ export function TasksWorkspace() {
                                       href={`/discover?tab=audiobooks&bookKey=${encodeURIComponent(book.book_key)}`}
                                       title="Open in Audiobook Studio"
                                       aria-label="Open in Audiobook Studio"
-                                      className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg border bg-[#1b212b] border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-[#3c4960] transition-colors"
+                                      className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg border bg-[#1b212b] border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-white/[0.16] transition-colors"
                                     >
                                       <ExternalLink className="w-5 h-5" />
                                     </Link>
@@ -1419,14 +1378,14 @@ export function TasksWorkspace() {
                         return (
                           <div
                             key={book.book_key}
-                            className="p-3.5 rounded-2xl bg-[#0f1217] border border-[#232a36] space-y-3"
+                            className="p-3.5 rounded-2xl bg-[#0d1016] border border-white/[0.07] space-y-3"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <MediaThumb
                                 src={cover}
                                 alt={meta.cleanTitle}
                                 fallback={<BookOpen />}
-                                className="w-14 h-20 rounded-xl shrink-0 border border-[#232a36]"
+                                className="w-14 h-20 rounded-xl shrink-0 border border-white/[0.07]"
                               />
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="text-base font-semibold text-[#f4f6f9] line-clamp-2">
@@ -1480,7 +1439,7 @@ export function TasksWorkspace() {
                               ))}
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#232a36]">
+                            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/[0.07]">
                               <IconButton
                                 size="sm"
                                 variant="primary"
@@ -1553,7 +1512,7 @@ export function TasksWorkspace() {
                                 href={`/discover?tab=audiobooks&bookKey=${encodeURIComponent(book.book_key)}`}
                                 title="Open in Audiobook Studio"
                                 aria-label="Open in Audiobook Studio"
-                                className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg border bg-[#1b212b] border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
+                                className="inline-flex items-center justify-center h-10 min-w-10 px-2.5 rounded-lg border bg-[#1b212b] border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white transition-colors"
                               >
                                 <ExternalLink className="w-5 h-5" />
                               </Link>
@@ -1642,7 +1601,7 @@ export function TasksWorkspace() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <div className="flex items-center gap-2 text-sm font-medium text-[#aeb8c9]">
                     <Clock className="w-5 h-5 text-[#14b8a6]" />
                     <span>Next</span>
@@ -1691,13 +1650,13 @@ export function TasksWorkspace() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm text-[#aeb8c9]">Cached</div>
                     <div className="text-xl font-semibold tabular-nums text-[#f4f6f9] mt-0.5">
                       {cal.cachedCount ?? 0}
                     </div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-sm text-[#aeb8c9]">Synced</div>
                     <div className="text-base font-semibold text-[#f4f6f9] mt-1 truncate">
                       {cal.lastSync ? formatRelative(cal.lastSync) : '—'}
@@ -1742,7 +1701,7 @@ export function TasksWorkspace() {
                       return (
                         <div
                           key={epg.libraryId}
-                          className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-2"
+                          className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -1840,7 +1799,7 @@ export function TasksWorkspace() {
                       return (
                         <div
                           key={rec.id}
-                          className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-between gap-3"
+                          className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-center gap-2">
@@ -1897,13 +1856,13 @@ export function TasksWorkspace() {
                         {activeTransfers.map((job) => (
                           <div
                             key={job.id}
-                            className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex flex-col sm:flex-row sm:items-center gap-3.5"
+                            className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex flex-col sm:flex-row sm:items-center gap-3.5"
                           >
                             <MediaThumb
                               src={proxyImageUrl(job.coverUrl)}
                               alt={job.title}
                               fallback={<Music />}
-                              className="w-14 h-14 rounded-xl shrink-0 border border-[#232a36]"
+                              className="w-14 h-14 rounded-xl shrink-0 border border-white/[0.07]"
                             />
                             <div className="flex-1 min-w-0 space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1942,7 +1901,7 @@ export function TasksWorkspace() {
                         {recentTransfers.map((job) => (
                           <div
                             key={job.id}
-                            className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] flex flex-wrap items-center justify-between gap-3"
+                            className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] flex flex-wrap items-center justify-between gap-3"
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
                               <MediaThumb
@@ -2048,7 +2007,7 @@ export function TasksWorkspace() {
                       href="/settings?subtopic=instances"
                       title="Pixel & Immich Settings"
                       aria-label="Pixel & Immich Settings"
-                      className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl border bg-[#1b212b] border-[#2b3444] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-[#3c4960] transition-colors"
+                      className="inline-flex items-center justify-center h-11 min-w-11 px-3 rounded-xl border bg-[#1b212b] border-white/[0.1] text-[#dce3ee] hover:bg-[#232b38] hover:text-white hover:border-white/[0.16] transition-colors"
                     >
                       <Settings className="w-[22px] h-[22px]" />
                     </Link>
@@ -2057,7 +2016,7 @@ export function TasksWorkspace() {
 
                 {/* Real Hardware Telemetry Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-medium text-[#aeb8c9]">
                       {phoneBackup?.node?.isCharging ? (
                         <BatteryCharging className="w-5 h-5 text-[#22c55e]" />
@@ -2073,7 +2032,7 @@ export function TasksWorkspace() {
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-medium text-[#aeb8c9]">
                       <HardDrive className="w-5 h-5 text-[#38bdf8]" />
                       <span>Storage</span>
@@ -2087,7 +2046,7 @@ export function TasksWorkspace() {
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-[#aeb8c9]">State</span>
                     <Badge tone={phoneBackup?.activeTaskName === 'idle' ? 'neutral' : 'accent'}>
                       {phoneBackup?.activeTaskName || 'Idle'}
@@ -2096,65 +2055,46 @@ export function TasksWorkspace() {
                 </div>
 
                 {phoneBackup?.statusMessage && (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-[#0b0d10] border border-[#232a36] text-sm text-[#cbd4e1] truncate" title={phoneBackup.statusMessage}>
+                  <div className="px-3.5 py-2.5 rounded-xl bg-[#0b0d10] border border-white/[0.07] text-sm text-[#cbd4e1] truncate" title={phoneBackup.statusMessage}>
                     {phoneBackup.statusMessage}
                   </div>
                 )}
               </Card>
 
-              {/* 4 Stage Counter Cards + Proportional Lifecycle Bar */}
-              <Card className="space-y-4">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1">
-                    <div className="text-sm font-medium text-[#aeb8c9]">Staged</div>
-                    <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">
-                      {photoMetrics.stagedCount}
-                    </div>
-                    <div className="text-sm tabular-nums text-[#7f8ba0]">
-                      {formatBytes(photoMetrics.stagedBytes)}
-                    </div>
+              {/* 4 Stage Counter Strip + Proportional Lifecycle Bar */}
+              <div className="rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden">
+                <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06] border-b border-white/[0.06]">
+                  <div className="p-4 space-y-1">
+                    <div className="text-sm text-[#8794a8]">Staged</div>
+                    <div className="text-2xl font-semibold tabular-nums text-white">{photoMetrics.stagedCount}</div>
+                    <div className="text-xs tabular-nums text-[#657185]">{formatBytes(photoMetrics.stagedBytes)}</div>
                   </div>
-
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1">
-                    <div className="text-sm font-medium text-[#aeb8c9]">Phone</div>
-                    <div className="text-2xl font-semibold tabular-nums text-[#7dd3fc]">
-                      {photoMetrics.phoneCount}
-                    </div>
-                    <div className="text-sm tabular-nums text-[#7f8ba0]">
-                      {formatBytes(photoMetrics.phoneBytes)}
-                    </div>
+                  <div className="p-4 space-y-1">
+                    <div className="text-sm text-[#8794a8]">Phone</div>
+                    <div className="text-2xl font-semibold tabular-nums text-white">{photoMetrics.phoneCount}</div>
+                    <div className="text-xs tabular-nums text-[#657185]">{formatBytes(photoMetrics.phoneBytes)}</div>
                   </div>
-
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1">
-                    <div className="text-sm font-medium text-[#aeb8c9]">Uploaded</div>
-                    <div className="text-2xl font-semibold tabular-nums text-[#5eead4]">
-                      {photoMetrics.uploadedTotalCount}
-                    </div>
-                    <div className="text-sm tabular-nums text-[#7f8ba0]">
-                      {formatBytes(photoMetrics.uploadedBytes)}
-                    </div>
+                  <div className="p-4 space-y-1">
+                    <div className="text-sm text-[#8794a8]">Uploaded</div>
+                    <div className="text-2xl font-semibold tabular-nums text-white">{photoMetrics.uploadedTotalCount}</div>
+                    <div className="text-xs tabular-nums text-[#657185]">{formatBytes(photoMetrics.uploadedBytes)}</div>
                   </div>
-
-                  <div className="p-3.5 rounded-xl bg-[#0f1217] border border-[#232a36] space-y-1">
-                    <div className="text-sm font-medium text-[#aeb8c9]">Cleaned</div>
-                    <div className="text-2xl font-semibold tabular-nums text-[#86efac]">
-                      {photoMetrics.cleanedCount}
-                    </div>
-                    <div className="text-sm tabular-nums text-[#7f8ba0]">
-                      {formatBytes(photoMetrics.cleanedBytes)}
-                    </div>
+                  <div className="p-4 space-y-1">
+                    <div className="text-sm text-[#8794a8]">Cleaned</div>
+                    <div className="text-2xl font-semibold tabular-nums text-white">{photoMetrics.cleanedCount}</div>
+                    <div className="text-xs tabular-nums text-[#657185]">{formatBytes(photoMetrics.cleanedBytes)}</div>
                   </div>
                 </div>
 
-                {/* Proportional Multi-Segment Lifecycle Progress Bar (Fixes binary 0/100% bars) */}
-                <div className="space-y-2">
+                {/* Proportional Multi-Segment Lifecycle Progress Bar */}
+                <div className="p-4 space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-[#aeb8c9]">Pipeline</span>
-                    <span className="font-semibold tabular-nums text-[#f4f6f9]">
+                    <span className="text-[#8794a8]">Pipeline</span>
+                    <span className="font-medium tabular-nums text-white">
                       {photoMetrics.weightedProgress}% · {photoMetrics.total}
                     </span>
                   </div>
-                  <div className="w-full h-3.5 rounded-full bg-[#1b212b] overflow-hidden flex">
+                  <div className="w-full h-2.5 rounded-full bg-white/[0.07] overflow-hidden flex">
                     {photoMetrics.cleanedPct > 0 && (
                       <div
                         title={`Cleaned: ${photoMetrics.cleanedCount}`}
@@ -2185,55 +2125,72 @@ export function TasksWorkspace() {
                     )}
                   </div>
                 </div>
-              </Card>
+              </div>
 
               {/* Media Ledger */}
               <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-lg font-semibold text-[#f4f6f9]">Ledger</span>
-                    <Badge tone="neutral">{filteredPhotoItems.length}</Badge>
+                    <span className="text-base font-semibold text-white">Ledger</span>
+                    <span className="text-sm tabular-nums text-[#7b879c]">{filteredPhotoItems.length}</span>
                   </div>
-                  <IconButton
-                    size="sm"
-                    variant="danger"
-                    icon={<Trash2 />}
-                    title="Purge cleaned items from history"
-                    disabled={photoMetrics.cleanedCount === 0}
-                    loading={Boolean(busyMap.purgeCleaned)}
-                    onClick={() =>
-                      void postTaskAction({ action: 'clear_cleaned_phone_backup' }, 'purgeCleaned')
-                    }
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <SearchBar
-                    value={photoSearch}
-                    onChange={setPhotoSearch}
-                    placeholder="Search"
-                    title="Search filename or path"
-                    className="w-full sm:w-72"
-                  />
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { id: 'all', label: 'All' },
-                        { id: 'queued', label: 'Queued' },
-                        { id: 'transferred', label: 'Phone' },
-                        { id: 'uploaded', label: 'Uploaded' },
-                        { id: 'cleaned', label: 'Cleaned' },
-                      ] as const
-                    ).map((st) => (
-                      <TextButton
-                        key={st.id}
-                        size="sm"
-                        active={photoStatus === st.id}
-                        onClick={() => setPhotoStatus(st.id)}
-                      >
-                        {st.label}
-                      </TextButton>
-                    ))}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <SearchBar
+                      value={photoSearch}
+                      onChange={setPhotoSearch}
+                      placeholder="Search"
+                      title="Search filename or path"
+                      className="w-44 sm:w-60"
+                    />
+                    <Popover
+                      align="right"
+                      widthClass="w-56"
+                      trigger={({ open, toggle }) => (
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          icon={<SlidersHorizontal />}
+                          title="Filter ledger status"
+                          active={open || photoStatus !== 'all'}
+                          onClick={toggle}
+                        />
+                      )}
+                    >
+                      <MenuSection label="Status">
+                        <div className="flex flex-col gap-1">
+                          {(
+                            [
+                              { id: 'all', label: 'All' },
+                              { id: 'queued', label: 'Queued' },
+                              { id: 'transferred', label: 'Phone' },
+                              { id: 'uploaded', label: 'Uploaded' },
+                              { id: 'cleaned', label: 'Cleaned' },
+                            ] as const
+                          ).map((st) => (
+                            <TextButton
+                              key={st.id}
+                              size="sm"
+                              active={photoStatus === st.id}
+                              onClick={() => setPhotoStatus(st.id)}
+                              className="justify-start"
+                            >
+                              {st.label}
+                            </TextButton>
+                          ))}
+                        </div>
+                      </MenuSection>
+                    </Popover>
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      icon={<Trash2 />}
+                      title="Purge cleaned items from history"
+                      disabled={photoMetrics.cleanedCount === 0}
+                      loading={Boolean(busyMap.purgeCleaned)}
+                      onClick={() =>
+                        void postTaskAction({ action: 'clear_cleaned_phone_backup' }, 'purgeCleaned')
+                      }
+                    />
                   </div>
                 </div>
 
@@ -2245,7 +2202,7 @@ export function TasksWorkspace() {
                     <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#232a36] text-sm font-semibold text-[#aeb8c9]">
+                          <tr className="border-b border-white/[0.07] text-sm font-semibold text-[#aeb8c9]">
                             <th className="py-3 pr-4">Item</th>
                             <th className="py-3 px-3">Type</th>
                             <th className="py-3 px-3">Size</th>
@@ -2254,12 +2211,12 @@ export function TasksWorkspace() {
                             <th className="py-3 pl-3 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#232a36]">
+                        <tbody className="divide-y divide-white/[0.06]">
                           {filteredPhotoItems.slice(0, 120).map((item) => (
                             <tr
                               key={item.id}
                               onClick={() => setLightboxItem(item)}
-                              className="hover:bg-[#0f1217]/80 transition-colors cursor-pointer"
+                              className="hover:bg-[#0d1016]/80 transition-colors cursor-pointer"
                             >
                               <td className="py-3 pr-4">
                                 <div className="flex items-center gap-3 min-w-0">
@@ -2267,7 +2224,7 @@ export function TasksWorkspace() {
                                     src={resolveImmichAssetUrl(item, false)}
                                     alt={item.filename}
                                     fallback={item.mediaType === 'video' ? <Video /> : <ImageIcon />}
-                                    className="w-12 h-12 rounded-lg shrink-0 border border-[#232a36]"
+                                    className="w-12 h-12 rounded-lg shrink-0 border border-white/[0.07]"
                                   />
                                   <div className="min-w-0">
                                     <div className="text-base font-semibold text-[#f4f6f9] truncate max-w-[300px]">
@@ -2334,13 +2291,13 @@ export function TasksWorkspace() {
                               setLightboxItem(item);
                             }
                           }}
-                          className="p-3 rounded-xl bg-[#0f1217] border border-[#232a36] flex items-center gap-3 cursor-pointer hover:border-[#14b8a6]/60 transition-colors"
+                          className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] flex items-center gap-3 cursor-pointer hover:border-[#14b8a6]/60 transition-colors"
                         >
                           <MediaThumb
                             src={resolveImmichAssetUrl(item, false)}
                             alt={item.filename}
                             fallback={item.mediaType === 'video' ? <Video /> : <ImageIcon />}
-                            className="w-14 h-14 rounded-xl shrink-0 border border-[#232a36]"
+                            className="w-14 h-14 rounded-xl shrink-0 border border-white/[0.07]"
                           />
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="text-base font-semibold text-[#f4f6f9] truncate">
@@ -2381,145 +2338,145 @@ export function TasksWorkspace() {
           {/* ── TAB 5: SYSTEM ── */}
           {activeTab === 'system' && (
             <div className="space-y-5">
-              {/* 4-Card Resource Matrix */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <Card className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <KeyRound className="w-5 h-5 text-[#14b8a6]" />
-                      <span className="text-lg font-semibold text-[#f4f6f9]">LLMs</span>
-                    </div>
-                    <Badge tone="accent">{studioConfig.detectedProvider || 'free'}</Badge>
+              {/* Flat Hairline-Divided 4-Column Resource Strip */}
+              <div className="rounded-xl bg-[#11141a] border border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06] overflow-hidden">
+                <div className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                    <span className="inline-flex items-center gap-1.5"><KeyRound className="w-4 h-4 text-[#14b8a6]" /> LLMs</span>
+                    <span className="text-xs text-[#657185] truncate">{studioConfig.detectedProvider || 'free'}</span>
                   </div>
-                  <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">
+                  <div className="text-2xl font-semibold tabular-nums text-white">
                     {validApiKeysCount}/{studioConfig.apiKeysCount ?? 0}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge tone="neutral">{studioConfig.rateLimitRpm || 10} rpm</Badge>
-                    <Badge tone="neutral">
-                      {studioConfig.apiMetrics?.artPromptRequests ?? 0} prompts
-                    </Badge>
+                  <div className="text-xs text-[#7b879c] tabular-nums">
+                    {studioConfig.rateLimitRpm || 10} rpm · {studioConfig.apiMetrics?.artPromptRequests ?? 0} prompts
                   </div>
-                </Card>
+                </div>
 
-                <Card className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Cpu className="w-5 h-5 text-[#22c55e]" />
-                      <span className="text-lg font-semibold text-[#f4f6f9]">CPU</span>
-                    </div>
-                    <Badge tone={studioStatus.activeCategory === 'cpu' ? 'accent' : 'neutral'}>
+                <div className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                    <span className="inline-flex items-center gap-1.5"><Cpu className="w-4 h-4 text-[#9aa6b8]" /> CPU</span>
+                    <Badge dot tone={studioStatus.activeCategory === 'cpu' ? 'accent' : 'neutral'}>
                       {studioStatus.activeCategory === 'cpu' ? 'Active' : 'Idle'}
                     </Badge>
                   </div>
-                  <div className="text-base font-semibold text-[#f4f6f9] truncate">
+                  <div className="text-base font-medium text-white truncate">
                     {studioConfig.sttEngine || 'whisper_tiny_local'}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge tone="neutral">
-                      {(studioQueueBreakdown.transcriptionQueue?.length || 0) +
-                        (studioQueueBreakdown.voiceQueue?.length || 0)}{' '}
-                      queued
-                    </Badge>
+                  <div className="text-xs text-[#7b879c] tabular-nums">
+                    {(studioQueueBreakdown.transcriptionQueue?.length || 0) +
+                      (studioQueueBreakdown.voiceQueue?.length || 0)}{' '}
+                    queued
                   </div>
-                </Card>
+                </div>
 
-                <Card className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Palette className="w-5 h-5 text-[#38bdf8]" />
-                      <span className="text-lg font-semibold text-[#f4f6f9]">Art</span>
-                    </div>
-                    <Badge tone="info">{studioConfig.artProvider || 'pollinations_flux'}</Badge>
+                <div className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                    <span className="inline-flex items-center gap-1.5"><Palette className="w-4 h-4 text-[#9aa6b8]" /> Art</span>
+                    <span className="text-xs text-[#657185] truncate">{studioConfig.artProvider || 'pollinations_flux'}</span>
                   </div>
-                  <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">
+                  <div className="text-2xl font-semibold tabular-nums text-white">
                     {studioConfig.apiMetrics?.imagePaintRequests ?? 0}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge tone="neutral">
-                      {studioQueueBreakdown.artQueue?.length || 0} queued
-                    </Badge>
-                    <Badge tone="neutral">{studioConfig.imagesPerChapter || 3}/ch</Badge>
+                  <div className="text-xs text-[#7b879c] tabular-nums">
+                    {studioQueueBreakdown.artQueue?.length || 0} queued · {studioConfig.imagesPerChapter || 3}/ch
                   </div>
-                </Card>
+                </div>
 
-                <Card className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-[#f59e0b]" />
-                      <span className="text-lg font-semibold text-[#f4f6f9]">Quota</span>
-                    </div>
-                    <Badge tone={quotaPct >= 100 ? 'warn' : 'info'}>{quotaPct}%</Badge>
+                <div className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-sm text-[#8794a8]">
+                    <span className="inline-flex items-center gap-1.5"><Activity className="w-4 h-4 text-[#9aa6b8]" /> Quota</span>
+                    <span className="text-xs tabular-nums text-[#9aa6b8]">{quotaPct}%</span>
                   </div>
-                  <div className="text-2xl font-semibold tabular-nums text-[#f4f6f9]">
+                  <div className="text-2xl font-semibold tabular-nums text-white">
                     {quotaUsed}/{quotaMax}
                   </div>
                   <ProgressBar
                     percent={quotaPct}
-                    tone={quotaPct >= 100 ? 'warn' : 'info'}
+                    tone={quotaPct >= 100 ? 'warn' : 'accent'}
                     height="sm"
                   />
-                </Card>
+                </div>
               </div>
 
               {/* System Logs & Event Telemetry */}
-              <Card className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <Terminal className="w-5 h-5 text-[#14b8a6]" />
-                    <span className="text-lg font-semibold text-[#f4f6f9]">Logs</span>
-                    <Badge tone="neutral">{collapsedLogs.length}</Badge>
+                    <span className="text-base font-semibold text-white">Logs</span>
+                    <span className="text-sm tabular-nums text-[#7b879c]">{collapsedLogs.length}</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                  <div className="flex items-center gap-1.5">
                     <SearchBar
                       value={logSearch}
                       onChange={setLogSearch}
                       placeholder="Search"
                       title="Filter system logs"
-                      className="w-full sm:w-64"
+                      className="w-44 sm:w-64"
                     />
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(
-                        [
-                          { id: 'all', label: 'All' },
-                          { id: 'info', label: 'Info' },
-                          { id: 'warn', label: 'Warn' },
-                          { id: 'error', label: 'Error' },
-                        ] as const
-                      ).map((lv) => (
-                        <TextButton
-                          key={lv.id}
+                    <Popover
+                      align="right"
+                      widthClass="w-72"
+                      trigger={({ open, toggle }) => (
+                        <IconButton
                           size="sm"
-                          active={logLevel === lv.id}
-                          onClick={() => setLogLevel(lv.id)}
-                        >
-                          {lv.label}
-                        </TextButton>
-                      ))}
-                    </div>
-                    <Select
-                      value={logScope}
-                      onChange={(v) => setLogScope(v as LogScopeFilter)}
-                      title="Filter logs by subsystem"
-                      className="w-full sm:w-40"
-                      options={[
-                        { value: 'all', label: 'Scope' },
-                        { value: 'stt', label: 'STT' },
-                        { value: 'scheduler', label: 'Scheduler' },
-                        { value: 'pixel', label: 'Pixel' },
-                        { value: 'streamguard', label: 'StreamGuard' },
-                        { value: 'dvr', label: 'DVR' },
-                        { value: 'media', label: 'Media' },
-                        { value: 'system', label: 'System' },
-                      ]}
-                    />
+                          variant="ghost"
+                          icon={<SlidersHorizontal />}
+                          title="Filter logs by level & scope"
+                          active={open || logLevel !== 'all' || logScope !== 'all'}
+                          badge={(logLevel !== 'all' ? 1 : 0) + (logScope !== 'all' ? 1 : 0) || undefined}
+                          badgeTone="accent"
+                          onClick={toggle}
+                        />
+                      )}
+                    >
+                      <MenuSection label="Level">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { id: 'all', label: 'All' },
+                              { id: 'info', label: 'Info' },
+                              { id: 'warn', label: 'Warn' },
+                              { id: 'error', label: 'Error' },
+                            ] as const
+                          ).map((lv) => (
+                            <TextButton
+                              key={lv.id}
+                              size="sm"
+                              active={logLevel === lv.id}
+                              onClick={() => setLogLevel(lv.id)}
+                            >
+                              {lv.label}
+                            </TextButton>
+                          ))}
+                        </div>
+                      </MenuSection>
+                      <MenuSection label="Scope">
+                        <Select
+                          value={logScope}
+                          onChange={(v) => setLogScope(v as LogScopeFilter)}
+                          title="Filter logs by subsystem"
+                          options={[
+                            { value: 'all', label: 'All' },
+                            { value: 'stt', label: 'STT' },
+                            { value: 'scheduler', label: 'Scheduler' },
+                            { value: 'pixel', label: 'Pixel' },
+                            { value: 'streamguard', label: 'StreamGuard' },
+                            { value: 'dvr', label: 'DVR' },
+                            { value: 'media', label: 'Media' },
+                            { value: 'system', label: 'System' },
+                          ]}
+                        />
+                      </MenuSection>
+                    </Popover>
                   </div>
                 </div>
 
                 {collapsedLogs.length === 0 ? (
-                  <EmptyState icon={<Terminal />} title="Empty" className="py-10" />
+                  <EmptyState icon={<Terminal />} title="Empty" className="py-12" />
                 ) : (
-                  <div className="rounded-xl bg-[#0b0d10] border border-[#232a36] divide-y divide-[#232a36] max-h-[560px] overflow-y-auto">
+                  <div className="divide-y divide-white/[0.05] max-h-[560px] overflow-y-auto">
                     {collapsedLogs.map(({ key, entry, count }) => {
                       const dt = safeDate(entry.timestamp);
                       const timeStr = dt
@@ -2534,25 +2491,25 @@ export function TasksWorkspace() {
                       return (
                         <div
                           key={key}
-                          className="p-3 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 text-sm"
+                          className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 text-sm hover:bg-white/[0.02]"
                         >
-                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <span className="font-mono tabular-nums text-[#7f8ba0]">{timeStr}</span>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <span className="font-mono tabular-nums text-[#657185]">{timeStr}</span>
                             <Badge
+                              dot
                               tone={
                                 entry.level === 'error'
                                   ? 'danger'
                                   : entry.level === 'warn'
                                     ? 'warn'
-                                    : 'info'
+                                    : 'neutral'
                               }
                             >
-                              {entry.level}
+                              {entry.category}
                             </Badge>
-                            <Badge tone="neutral">{entry.category}</Badge>
-                            {count > 1 && <Badge tone="accent">×{count}</Badge>}
+                            {count > 1 && <span className="text-xs font-mono text-[#5eead4]">×{count}</span>}
                           </div>
-                          <div className="text-[#dce3ee] break-words flex-1 min-w-0">
+                          <div className="text-[#d6dde8] break-words flex-1 min-w-0">
                             {entry.message}
                           </div>
                         </div>
@@ -2560,7 +2517,7 @@ export function TasksWorkspace() {
                     })}
                   </div>
                 )}
-              </Card>
+              </div>
             </div>
           )}
         </>
@@ -2608,7 +2565,7 @@ export function TasksWorkspace() {
                 controls
                 autoPlay
                 playsInline
-                className="w-full max-h-[68dvh] rounded-xl bg-black border border-[#232a36]"
+                className="w-full max-h-[68dvh] rounded-xl bg-black border border-white/[0.07]"
               />
             ) : (
               <img
@@ -2620,7 +2577,7 @@ export function TasksWorkspace() {
                     e.currentTarget.src = fallback;
                   }
                 }}
-                className="w-full max-h-[68dvh] object-contain rounded-xl bg-[#0b0d10] border border-[#232a36]"
+                className="w-full max-h-[68dvh] object-contain rounded-xl bg-[#0b0d10] border border-white/[0.07]"
               />
             )}
             <div className="text-sm font-mono text-[#aeb8c9] break-all">
@@ -2677,7 +2634,7 @@ export function TasksWorkspace() {
             {failedItems.map((err) => (
               <div
                 key={err.id}
-                className="p-3.5 rounded-xl bg-[#0f1217] border border-[#ef4444]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-3.5 rounded-xl bg-[#0d1016] border border-[#ef4444]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

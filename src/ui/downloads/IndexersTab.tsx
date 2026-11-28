@@ -253,13 +253,13 @@ export function IndexersTab() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 text-sm">
-                  <div className="p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-[#7f8ba0]">Grabs</div>
                     <div className="text-base font-semibold tabular-nums text-white">
                       {grabs}{idx.rule?.max_snatches ? ` / ${idx.rule.max_snatches}` : ''}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                  <div className="p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                     <div className="text-[#7f8ba0]">Data</div>
                     <div className="text-base font-semibold tabular-nums text-white">
                       {dlGb} GB{maxGb ? ` / ${maxGb}` : ''}
@@ -267,11 +267,11 @@ export function IndexersTab() {
                   </div>
                   {(idx.stats?.numberOfQueries || 0) > 0 && (
                     <>
-                      <div className="p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                      <div className="p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                         <div className="text-[#7f8ba0]">Queries</div>
                         <div className="text-base font-semibold tabular-nums text-white">{idx.stats?.numberOfQueries}</div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-[#0f1217] border border-[#232a36]">
+                      <div className="p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                         <div className="text-[#7f8ba0]">Latency</div>
                         <div className="text-base font-semibold tabular-nums text-white">{idx.stats?.averageResponseTime ?? 0} ms</div>
                       </div>
@@ -321,7 +321,7 @@ export function IndexersTab() {
               { value: 'monthly', label: 'Monthly' },
             ]}
           />
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#0f1217] border border-[#232a36]">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
             <span className="text-base text-white">Auto-Pause</span>
             <Switch checked={autoManage} onChange={setAutoManage} title="Automatically pause indexer when limit is reached" />
           </div>

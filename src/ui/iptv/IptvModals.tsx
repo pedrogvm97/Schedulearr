@@ -400,7 +400,7 @@ export function AddIptvProviderModal({
                 }
               }}
             />
-            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444]">
+            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1]">
               <div className="min-w-0 flex-1">
                 <div className="text-base font-medium text-[#f4f6f9] truncate">
                   {file ? file.name : '.m3u / .m3u8 / .txt'}
@@ -446,7 +446,7 @@ export function AddIptvProviderModal({
                     onChange={(e) => setXtreamPass(e.target.value)}
                     placeholder="Password"
                     disabled={submitting}
-                    className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none disabled:opacity-40"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none disabled:opacity-40"
                   />
                   <IconButton
                     icon={showPass ? <EyeOff /> : <Eye />}
@@ -490,7 +490,7 @@ export function AddIptvProviderModal({
             onChange={(e) => setEpgUrl(e.target.value)}
             placeholder="http://.../xmltv.php?..."
             disabled={submitting}
-            className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none disabled:opacity-40"
+            className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none disabled:opacity-40"
           />
         </div>
 
@@ -942,7 +942,7 @@ export function IptvSettingsModal({
               value={epgUrl}
               onChange={(e) => setEpgUrl(e.target.value)}
               placeholder="http://.../xmltv.php?..."
-              className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-[#2b3444] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
+              className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d10] border border-white/[0.1] text-base text-[#f4f6f9] placeholder:text-[#7f8ba0] focus:border-[#14b8a6] focus:outline-none"
             />
           </div>
 
@@ -960,7 +960,7 @@ export function IptvSettingsModal({
           />
 
           {scopeMode === 'custom_shortlists' && (
-            <Card padding="sm" className="bg-[#0f1217] space-y-3">
+            <Card padding="sm" className="bg-[#0d1016] space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[#cbd4e1]">Shortlists</span>
                 <Badge tone="accent">{selectedShortlistIds.length}</Badge>
@@ -982,7 +982,7 @@ export function IptvSettingsModal({
                           'flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer',
                           active
                             ? 'bg-[#14b8a6]/15 border-[#14b8a6]/50 text-[#f4f6f9]'
-                            : 'bg-[#13171e] border-[#232a36] text-[#cbd4e1] hover:border-[#3c4960]'
+                            : 'bg-[#11141a] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.16]'
                         )}
                       >
                         <span className="text-sm font-medium truncate">{sl.name}</span>
@@ -996,7 +996,7 @@ export function IptvSettingsModal({
           )}
 
           {scopeMode === 'custom_groups' && (
-            <Card padding="sm" className="bg-[#0f1217] space-y-3">
+            <Card padding="sm" className="bg-[#0d1016] space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Badge tone="accent">{selectedGroups.length}</Badge>
@@ -1053,7 +1053,7 @@ export function IptvSettingsModal({
                             'flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer min-w-0',
                             active
                               ? 'bg-[#14b8a6]/15 border-[#14b8a6]/50 text-[#f4f6f9]'
-                              : 'bg-[#13171e] border-[#232a36] text-[#cbd4e1] hover:border-[#3c4960]'
+                              : 'bg-[#11141a] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.16]'
                           )}
                         >
                           <span className="text-sm font-medium truncate">{g.name}</span>
@@ -1420,7 +1420,7 @@ export function IptvAutoGroupingModal({
         ) : (
           <div className="space-y-3">
             {visibleCandidates.map((group) => (
-              <Card key={group.key} padding="sm" className="bg-[#0f1217] space-y-3">
+              <Card key={group.key} padding="sm" className="bg-[#0d1016] space-y-3">
                 <div className="flex items-center gap-2 flex-wrap">
                   <IconButton
                     icon={group.selected ? <CheckSquare /> : <Square />}
@@ -1438,7 +1438,7 @@ export function IptvAutoGroupingModal({
                       updateGroup(group.key, (g) => ({ ...g, masterName: e.target.value }))
                     }
                     title="Master channel name"
-                    className="flex-1 min-w-[160px] h-10 px-3 rounded-lg bg-[#0b0d10] border border-[#2b3444] text-base font-semibold text-[#f4f6f9] focus:border-[#14b8a6] focus:outline-none"
+                    className="flex-1 min-w-[160px] h-10 px-3 rounded-lg bg-[#0b0d10] border border-white/[0.1] text-base font-semibold text-[#f4f6f9] focus:border-[#14b8a6] focus:outline-none"
                   />
                   <Badge tone="neutral">{group.groupName}</Badge>
                   <Badge tone="accent">{group.channelIds.length}</Badge>
@@ -1475,7 +1475,7 @@ export function IptvAutoGroupingModal({
                           'flex items-center justify-between gap-2 px-3 py-2 rounded-xl border',
                           isPrimary
                             ? 'bg-[#14b8a6]/12 border-[#14b8a6]/45'
-                            : 'bg-[#13171e] border-[#232a36]'
+                            : 'bg-[#11141a] border-white/[0.07]'
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1519,7 +1519,7 @@ export function IptvAutoGroupingModal({
                 </div>
 
                 {addingToKey === group.key && (
-                  <div className="p-3 rounded-xl bg-[#13171e] border border-[#2b3444] space-y-2.5">
+                  <div className="p-3 rounded-xl bg-[#11141a] border border-white/[0.1] space-y-2.5">
                     <SearchBar
                       value={sourceSearch}
                       onChange={setSourceSearch}
@@ -1530,7 +1530,7 @@ export function IptvAutoGroupingModal({
                       {availableAddChannels.map((ch) => (
                         <div
                           key={ch.id}
-                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0b0d10] border border-[#232a36]"
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0b0d10] border border-white/[0.07]"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="text-sm font-medium text-[#f4f6f9] truncate">{ch.name}</div>
@@ -1868,7 +1868,7 @@ export function IptvChannelSourcesModal({
     >
       <div className="space-y-4">
         {showAddForm && (
-          <Card padding="sm" className="bg-[#0f1217] space-y-3">
+          <Card padding="sm" className="bg-[#0d1016] space-y-3">
             <TextField
               label="Stream URL"
               value={addUrl}
@@ -1902,7 +1902,7 @@ export function IptvChannelSourcesModal({
         )}
 
         {showMergePicker && (
-          <Card padding="sm" className="bg-[#0f1217] space-y-3">
+          <Card padding="sm" className="bg-[#0d1016] space-y-3">
             <SearchBar
               value={mergeSearch}
               onChange={setMergeSearch}
@@ -1913,7 +1913,7 @@ export function IptvChannelSourcesModal({
               {mergeCandidates.map((other) => (
                 <div
                   key={other.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#13171e] border border-[#232a36]"
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#11141a] border border-white/[0.07]"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium text-[#f4f6f9] truncate">{other.name}</div>
@@ -1966,7 +1966,7 @@ export function IptvChannelSourcesModal({
           {streams.map((s, idx) => (
             <div
               key={`${s.url}-${idx}`}
-              className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0f1217] border border-[#232a36]"
+              className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Badge tone={idx === 0 ? 'accent' : 'neutral'}>#{idx + 1}</Badge>
@@ -2424,7 +2424,7 @@ export function ChannelLogoModal({
                   loadImageToCanvas(item.url);
                 }}
                 title={item.title}
-                className="flex flex-col items-center gap-2 p-3 rounded-xl bg-[#0f1217] border border-[#232a36] hover:border-[#14b8a6] transition-colors cursor-pointer"
+                className="flex flex-col items-center gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6] transition-colors cursor-pointer"
               >
                 <div className="w-full h-20 flex items-center justify-center rounded-lg bg-[#1b212b] p-2 overflow-hidden">
                   <img
@@ -2449,9 +2449,9 @@ export function ChannelLogoModal({
 
         {/* Right: 256x256 Interactive Canvas Studio */}
         <div className="lg:col-span-5 space-y-4 min-w-0">
-          <Card padding="sm" className="bg-[#0f1217] flex flex-col items-center gap-3">
+          <Card padding="sm" className="bg-[#0d1016] flex flex-col items-center gap-3">
             <div className="flex items-center justify-between w-full gap-2">
-              <Badge tone="neutral">256×256</Badge>
+              <Badge tone="neutral">256Ã—256</Badge>
               <div className="flex items-center gap-2">
                 {estimatedKb > 0 && <Badge tone="accent">{estimatedKb} KB</Badge>}
                 <IconButton
@@ -2468,7 +2468,7 @@ export function ChannelLogoModal({
             </div>
 
             <div
-              className="relative w-[256px] h-[256px] rounded-2xl border border-[#2b3444] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
+              className="relative w-[256px] h-[256px] rounded-2xl border border-white/[0.1] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
               style={{
                 backgroundImage:
                   'linear-gradient(45deg, #1b212b 25%, transparent 25%), linear-gradient(-45deg, #1b212b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1b212b 75%), linear-gradient(-45deg, transparent 75%, #1b212b 75%)',
@@ -2550,7 +2550,7 @@ export function ChannelLogoModal({
             </div>
 
             {/* Color Key BG Removal */}
-            <div className="w-full space-y-2 pt-1 border-t border-[#232a36]">
+            <div className="w-full space-y-2 pt-1 border-t border-white/[0.07]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm text-[#cbd4e1]">
                   <Eraser className="w-4 h-4 text-[#14b8a6]" />
@@ -2583,7 +2583,7 @@ export function ChannelLogoModal({
             </div>
 
             {/* Format + Quality */}
-            <div className="w-full space-y-2 pt-1 border-t border-[#232a36]">
+            <div className="w-full space-y-2 pt-1 border-t border-white/[0.07]">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-sm text-[#aeb8c9]">Format</span>
                 <div className="flex items-center gap-1.5">

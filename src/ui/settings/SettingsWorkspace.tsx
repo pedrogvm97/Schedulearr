@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Server, Sparkles, Clock, Trash2, Subtitles, HardDrive } from 'lucide-react';
-import { PageHeader, IconTabs } from '@/ui/primitives';
+import { useSearchParams } from 'next/navigation';
+import { PageHeader } from '@/ui/primitives';
 import { InstancesTab, type InstanceItem } from './InstancesTab';
 import { AiSettingsTab, type AiSubTab } from './AiSettingsTab';
 import { AutomationTab } from './AutomationTab';
@@ -39,7 +38,6 @@ function resolveCleanerSubTab(raw: string | null): CleanerSubTab | undefined {
 
 export function SettingsWorkspace() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const initial = resolveTab(searchParams.get('subtopic') || searchParams.get('tab'));
   const [activeTab, setActiveTab] = useState<SettingsTab>(initial.tab);
@@ -48,14 +46,13 @@ export function SettingsWorkspace() {
   const [allSettings, setAllSettings] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const res = resolveTab(searchParams.get('subtopic') || searchParams.get('tab'));
-    if (searchParams.get('subtopic') || searchParams.get('tab')) {
-      setActiveTab(res.tab);
-      if (res.aiSub) setAiSubTab(res.aiSub);
-    }
     if (searchParams.get('addType') || searchParams.get('instanceType') || searchParams.get('type')) {
       setActiveTab('instances');
+      return;
     }
+    const res = resolveTab(searchParams.get('subtopic') || searchParams.get('tab'));
+    setActiveTab(res.tab);
+    if (res.aiSub) setAiSubTab(res.aiSub);
   }, [searchParams]);
 
   const fetchInstances = useCallback(async () => {
@@ -101,34 +98,22 @@ export function SettingsWorkspace() {
     }
   }, [fetchSettings]);
 
-  const switchTab = (next: SettingsTab) => {
-    setActiveTab(next);
-    router.replace(next === 'instances' ? '/settings' : `/settings?subtopic=${next}`, { scroll: false });
-  };
-
   const addType = searchParams.get('addType') || searchParams.get('instanceType') || searchParams.get('type') || undefined;
   const mediaParam = searchParams.get('media') || undefined;
   const cleanerSub = resolveCleanerSubTab(searchParams.get('subTab') || searchParams.get('subtab'));
 
+  const SUB_LABELS: Record<SettingsTab, string> = {
+    instances: 'Instances',
+    ai: 'AI',
+    automation: 'Automation',
+    cleaners: 'Cleaners',
+    subtitles: 'Subtitles',
+    system: 'System',
+  };
+
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Settings"
-        tabs={
-          <IconTabs
-            activeId={activeTab}
-            onChange={(id) => switchTab(id as SettingsTab)}
-            items={[
-              { id: 'instances', icon: <Server />, title: 'Instances, Pixel node, TMDB & Regions' },
-              { id: 'ai', icon: <Sparkles />, title: 'AI keys, pipeline, voice & Whisper video' },
-              { id: 'automation', icon: <Clock />, title: 'Scheduler queue, Stream Guard & backups' },
-              { id: 'cleaners', icon: <Trash2 />, title: 'Storage, torrents, NVMe, books, DB & VDisk cleaners' },
-              { id: 'subtitles', icon: <Subtitles />, title: 'Subtitle appearance & translation languages' },
-              { id: 'system', icon: <HardDrive />, title: 'Updates, changelog & diagnostics' },
-            ]}
-          />
-        }
-      />
+    <div className="space-y-6 max-w-6xl">
+      <PageHeader title="Settings" subtitle={SUB_LABELS[activeTab]} />
 
       {activeTab === 'instances' && (
         <InstancesTab
