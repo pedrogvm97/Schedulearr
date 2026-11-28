@@ -90,6 +90,7 @@ import {
   ConnectedDevicesToggle,
   AudiobookVoicePicker,
   UNIFIED_ART_STYLES,
+  MediaDetailsModal,
 } from '@/ui/shared';
 import { LiveTvPlayer } from '@/ui/iptv/LiveTvPlayer';
 import { usePlayer } from '@/ui/player/PlayerContext';
@@ -365,6 +366,7 @@ export function TheaterWorkspace() {
     episodes?: any[];
   } | null>(null);
   const [selectedShow, setSelectedShow] = useState<any | null>(null);
+  const [detailsMedia, setDetailsMedia] = useState<any | null>(null);
   const [showEpisodes, setShowEpisodes] = useState<any[]>([]);
   const [loadingShowEpisodes, setLoadingShowEpisodes] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState<number | 'all'>('all');
@@ -2399,38 +2401,53 @@ export function TheaterWorkspace() {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/[0.07]">
+                      <div className="grid grid-cols-4 gap-1 pt-1.5 border-t border-white/[0.07]">
                         <IconButton
                           icon={<Play />}
                           title={`Play ${movie.title}`}
                           size="sm"
                           variant="primary"
+                          className="!min-w-0 !px-0 w-full"
                           onClick={() => setPlayingVideoState({ video: movie })}
                         />
-                        <div className="flex items-center gap-1">
-                          <IconButton
-                            icon={<Heart className={fav ? 'fill-current text-[#ef4444]' : ''} />}
-                            title={fav ? 'Remove favorite' : 'Favorite'}
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => void handleToggleFavorite(key)}
-                          />
-                          <IconButton
-                            icon={<Star className={grade ? 'fill-current text-[#f59e0b]' : ''} />}
-                            title="Grade movie"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                              setGradingTarget({
-                                itemKey: key,
-                                title: movie.title,
-                                subtitle: movie.year || movie.releaseYear,
-                                posterUrl: movie.posterUrl,
-                                mediaType: 'movie',
-                              })
-                            }
-                          />
-                        </div>
+                        <IconButton
+                          icon={<Info />}
+                          title={`Details & Cast for ${movie.title}`}
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() =>
+                            setDetailsMedia({
+                              ...movie,
+                              type: 'movie',
+                              poster: movie.posterUrl,
+                            })
+                          }
+                        />
+                        <IconButton
+                          icon={<Heart className={fav ? 'fill-current text-[#ef4444]' : ''} />}
+                          title={fav ? 'Remove favorite' : 'Favorite'}
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() => void handleToggleFavorite(key)}
+                        />
+                        <IconButton
+                          icon={<Star className={grade ? 'fill-current text-[#f59e0b]' : ''} />}
+                          title="Grade movie"
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() =>
+                            setGradingTarget({
+                              itemKey: key,
+                              title: movie.title,
+                              subtitle: movie.year || movie.releaseYear,
+                              posterUrl: movie.posterUrl,
+                              mediaType: 'movie',
+                            })
+                          }
+                        />
                       </div>
                     </div>
                   </div>
@@ -2477,6 +2494,19 @@ export function TheaterWorkspace() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <IconButton
+                        icon={<Info />}
+                        title={`Details & Cast for ${movie.title}`}
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setDetailsMedia({
+                            ...movie,
+                            type: 'movie',
+                            poster: movie.posterUrl,
+                          })
+                        }
+                      />
                       <IconButton
                         icon={<Heart className={fav ? 'fill-current text-[#ef4444]' : ''} />}
                         title={fav ? 'Remove favorite' : 'Favorite'}
@@ -2618,38 +2648,53 @@ export function TheaterWorkspace() {
                           {show.year && <span className="tabular-nums">{show.year}</span>}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-1 pt-1 border-t border-white/[0.07]">
+                      <div className="grid grid-cols-4 gap-1 pt-1.5 border-t border-white/[0.07]">
                         <IconButton
                           icon={<Clapperboard />}
                           title={`Open ${show.title}`}
                           size="sm"
                           variant="primary"
+                          className="!min-w-0 !px-0 w-full"
                           onClick={() => void openShowDetail(show)}
                         />
-                        <div className="flex items-center gap-1">
-                          <IconButton
-                            icon={<Heart className={fav ? 'fill-current text-[#ef4444]' : ''} />}
-                            title={fav ? 'Remove favorite' : 'Favorite'}
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => void handleToggleFavorite(key)}
-                          />
-                          <IconButton
-                            icon={<Star className={grade ? 'fill-current text-[#f59e0b]' : ''} />}
-                            title="Grade show"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                              setGradingTarget({
-                                itemKey: key,
-                                title: show.title,
-                                subtitle: `${show.seasonCount || 1}S · ${show.episodeCount || 0}E`,
-                                posterUrl: show.posterUrl,
-                                mediaType: 'show',
-                              })
-                            }
-                          />
-                        </div>
+                        <IconButton
+                          icon={<Info />}
+                          title={`Details & Cast for ${show.title}`}
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() =>
+                            setDetailsMedia({
+                              ...show,
+                              type: 'series',
+                              poster: show.posterUrl,
+                            })
+                          }
+                        />
+                        <IconButton
+                          icon={<Heart className={fav ? 'fill-current text-[#ef4444]' : ''} />}
+                          title={fav ? 'Remove favorite' : 'Favorite'}
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() => void handleToggleFavorite(key)}
+                        />
+                        <IconButton
+                          icon={<Star className={grade ? 'fill-current text-[#f59e0b]' : ''} />}
+                          title="Grade show"
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() =>
+                            setGradingTarget({
+                              itemKey: key,
+                              title: show.title,
+                              subtitle: `${show.seasonCount || 1}S · ${show.episodeCount || 0}E`,
+                              posterUrl: show.posterUrl,
+                              mediaType: 'show',
+                            })
+                          }
+                        />
                       </div>
                     </div>
                   </div>
@@ -2692,6 +2737,19 @@ export function TheaterWorkspace() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <IconButton
+                        icon={<Info />}
+                        title={`Details & Cast for ${show.title}`}
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setDetailsMedia({
+                            ...show,
+                            type: 'series',
+                            poster: show.posterUrl,
+                          })
+                        }
+                      />
                       <IconButton
                         icon={<Heart className={fav ? 'fill-current text-[#ef4444]' : ''} />}
                         title={fav ? 'Remove favorite' : 'Favorite'}
@@ -3669,6 +3727,19 @@ export function TheaterWorkspace() {
                     setPlayingVideoState({ video: showEpisodes[0], episodes: showEpisodes });
                   }
                 }}
+              />
+              <IconButton
+                icon={<Info />}
+                title={`Details & Cast for ${selectedShow.title}`}
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  setDetailsMedia({
+                    ...selectedShow,
+                    type: 'series',
+                    poster: selectedShow.posterUrl,
+                  })
+                }
               />
               <IconButton
                 icon={
@@ -5537,6 +5608,13 @@ export function TheaterWorkspace() {
       {/* ═══════════════════════════════════════════════════════════
           SHARED DIALOGS & OVERLAYS
          ═══════════════════════════════════════════════════════════ */}
+      {detailsMedia && (
+        <MediaDetailsModal
+          item={detailsMedia}
+          onClose={() => setDetailsMedia(null)}
+        />
+      )}
+
       {playingVideoState && (
         <VideoPlayerOverlay
           video={playingVideoState.video}

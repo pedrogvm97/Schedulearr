@@ -44,7 +44,6 @@ import {
 } from '@/ui/primitives';
 import {
   MediaDetailsModal,
-  PersonDetailsModal,
   InteractiveSearchDialog,
   DeleteMediaDialog,
   MusicInspectorDialog,
@@ -119,7 +118,6 @@ export function DiscoverWorkspace() {
   const [librariesOpen, setLibrariesOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<any>(null);
-  const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null);
   const [selectedMusic, setSelectedMusic] = useState<any>(null);
 
   // Add Media Modal
@@ -383,20 +381,29 @@ export function DiscoverWorkspace() {
   const totalPages = Math.max(1, Math.ceil(filteredSorted.length / pageSize));
   const pagedItems = filteredSorted.slice((page - 1) * pageSize, page * pageSize);
 
-  // Add Media Modal loaders
+  // Add Media Modal loaders (respects item.type when browsing across movies/series via cast/similar)
+  const addArrType =
+    addItem?.type === 'series' ? 'sonarr' : addItem?.type === 'movie' ? 'radarr' : targetArrType;
+  const addMatchingInstances = useMemo(
+    () => (addArrType ? instances.filter((i) => i.type === addArrType && i.enabled !== false) : matchingInstances),
+    [instances, addArrType, matchingInstances]
+  );
+
   const openAddModal = (item: any) => {
     setAddItem(item);
-    const first = matchingInstances[0]?.id || '';
+    const desiredArr = item?.type === 'series' ? 'sonarr' : item?.type === 'movie' ? 'radarr' : targetArrType;
+    const pool = desiredArr ? instances.filter((i) => i.type === desiredArr && i.enabled !== false) : matchingInstances;
+    const first = pool[0]?.id || '';
     setAddInstId(first);
     setAddStartSearch(subtabSettings[mediaType]?.autoStartSearch !== false);
     setAddInstant(Boolean(subtabSettings[mediaType]?.defaultInstantDownload));
   };
 
   useEffect(() => {
-    if (!addItem || !addInstId || !targetArrType || targetArrType === 'lidarr') return;
+    if (!addItem || !addInstId || !addArrType || addArrType === 'lidarr') return;
     Promise.all([
       fetch(`/api/instances/profiles?instanceId=${encodeURIComponent(addInstId)}`).then((r) => (r.ok ? r.json() : ([] as any))),
-      fetch(`/api/${targetArrType}/rootfolder?instanceId=${encodeURIComponent(addInstId)}`).then((r) => (r.ok ? r.json() : ([] as any))),
+      fetch(`/api/${addArrType}/rootfolder?instanceId=${encodeURIComponent(addInstId)}`).then((r) => (r.ok ? r.json() : ([] as any))),
     ])
       .then(([p, rf]) => {
         const pList = Array.isArray(p) ? p : p.profiles || [];
@@ -407,13 +414,13 @@ export function DiscoverWorkspace() {
         if (rList[0]) setAddRootPath(rList[0].path);
       })
       .catch(() => {});
-  }, [addItem, addInstId, targetArrType]);
+  }, [addItem, addInstId, addArrType]);
 
   const handleConfirmAdd = async () => {
-    if (!addItem || !addInstId || !targetArrType) return;
+    if (!addItem || !addInstId || !addArrType) return;
     setAdding(true);
     try {
-      const res = await fetch(`/api/${targetArrType}/add`, {
+      const res = await fetch(`/api/${addArrType}/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1044,7 +1051,7 @@ export function DiscoverWorkspace() {
         {addItem && (
           <div className="space-y-4">
             <div className="text-lg font-semibold text-white">{addItem.title}</div>
-            <Select label="Instance" value={addInstId} onChange={setAddInstId} options={matchingInstances.map((i) => ({ value: i.id, label: i.name }))} />
+            <Select label="Instance" value={addInstId} onChange={setAddInstId} options={addMatchingInstances.map((i) => ({ value: i.id, label: i.name }))} />
             <Select label="Profile" value={addProfileId} onChange={setAddProfileId} options={addProfiles.map((p) => ({ value: String(p.id), label: p.name }))} />
             <Select label="Folder" value={addRootPath} onChange={setAddRootPath} options={addRoots.map((r) => ({ value: r.path, label: r.path }))} />
             <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
@@ -1139,25 +1146,13 @@ export function DiscoverWorkspace() {
           item={selectedMedia}
           tmdbApiKey={tmdbApiKey}
           onClose={() => setSelectedMedia(null)}
-          onSelectRecommended={(m) => setSelectedMedia(m)}
-          onSelectPerson={(id) => setSelectedPersonId(id)}
           onAdd={(m) => openAddModal(m)}
-          onDelete={(m) => setDeleteItem({ ...m, type: mediaType === 'movie' ? 'movie' : 'series' })}
+          onDelete={(m) => setDeleteItem({ ...m, type: m.type || (mediaType === 'movie' ? 'movie' : 'series') })}
           onTransfer={matchingInstances.length > 1 ? (m) => openTransferModal(m) : undefined}
           onInteractiveSearch={(m) => void handleOpenInteractive(m)}
           onQuickSearch={(m) => void handleQuickSearch(m)}
         />
       )}
-
-      <PersonDetailsModal
-        personId={selectedPersonId}
-        tmdbApiKey={tmdbApiKey}
-        onClose={() => setSelectedPersonId(null)}
-        onSelectMedia={(m) => {
-          setSelectedPersonId(null);
-          setSelectedMedia(m);
-        }}
-      />
 
       <InteractiveSearchDialog
         open={Boolean(interactiveItem)}

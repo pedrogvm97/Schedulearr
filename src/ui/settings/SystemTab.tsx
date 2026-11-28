@@ -56,10 +56,10 @@ export function SystemTab({
         fetch('/api/system/self').then((r) => (r.ok ? r.json() : null)),
       ]);
       if (vRes) setVersionInfo(vRes);
-      const relList = Array.isArray(rRes) ? rRes : rRes?.releases || [];
+      const relList = Array.isArray(rRes) ? rRes : rRes?.versions || rRes?.releases || [];
       setReleases(relList);
-      if (relList[0]?.tag_name || relList[0]?.tag) {
-        setSelectedTag((cur) => cur || relList[0].tag_name || relList[0].tag);
+      if (relList[0]?.tag || relList[0]?.tag_name) {
+        setSelectedTag((cur) => cur || relList[0].tag || relList[0].tag_name);
       }
       if (sRes) setSelfInfo(sRes);
     } catch {} finally {
@@ -93,8 +93,16 @@ export function SystemTab({
       }
     });
 
-    es.addEventListener('complete', () => {
+    es.addEventListener('complete', (ev: any) => {
       es.close();
+      try {
+        const parsed = JSON.parse(ev.data);
+        if (parsed?.success === false) {
+          setUpdating(false);
+          toast.error(parsed.error || 'Update failed');
+          return;
+        }
+      } catch {}
       setUpdateLogs((prev) => [...prev, 'Restarting container...']);
       const pollReconnect = () => {
         pollTimerRef.current = setTimeout(async () => {
@@ -118,13 +126,23 @@ export function SystemTab({
     };
   };
 
-  const currentVer = versionInfo?.currentVersion || '0.7.0';
+  const currentVer = versionInfo?.currentVersion || '0.7.2';
   const latestVer = versionInfo?.latestVersion || currentVer;
   const hasUpdate = semverCompare(latestVer, currentVer) > 0;
   const isDowngrade = selectedTag ? semverCompare(selectedTag, currentVer) < 0 : false;
+  const isSameTag = selectedTag ? semverCompare(selectedTag, currentVer) === 0 : false;
+  const selectedReleaseObj = releases.find((r: any) => (r.tag || r.tag_name || r.name) === selectedTag);
+  const displayChangelog = selectedReleaseObj?.changelog || versionInfo?.changelog || '';
 
-  const permsCmd = `chown -R nobody:users "${selfInfo?.dataHostPath || '/mnt/user/appdata/schedulearr'}" && chmod -R 775 "${selfInfo?.dataHostPath || '/mnt/user/appdata/schedulearr'}"`;
-  const socketCmd = `docker run -d --name Schedulearr -v /var/run/docker.sock:/var/run/docker.sock -v "${selfInfo?.dataHostPath || '/mnt/user/appdata/schedulearr'}:/app/data" -p 3010:3010 ghcr.io/pedrogvm97/schedulearr:latest`;
+  const dockerOk = Boolean(selfInfo?.available ?? versionInfo?.dockerSocketAvailable);
+  const permsOk = selfInfo ? selfInfo.isDataWritable !== false && selfInfo.writable !== false : true;
+  const dataMountHost =
+    (Array.isArray(selfInfo?.mounts) ? selfInfo.mounts.find((m: any) => m.container === '/app/data')?.host : null) ||
+    selfInfo?.dataHostPath ||
+    '/mnt/user/appdata/schedulearr';
+
+  const permsCmd = `chown -R nobody:users "${dataMountHost}" && chmod -R 775 "${dataMountHost}"`;
+  const socketCmd = `docker run -d --name Schedulearr -v /var/run/docker.sock:/var/run/docker.sock -v "${dataMountHost}:/app/data" -p 3010:3010 ghcr.io/pedrogvm97/schedulearr:latest`;
 
   return (
     <div className="space-y-5">
@@ -165,7 +183,7 @@ export function SystemTab({
           </div>
 
           <Card className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <Switch
                   checked={allSettings.auto_update_enabled === 'true'}
@@ -175,28 +193,39 @@ export function SystemTab({
                 <span className="text-base font-medium text-white">Auto-Update</span>
               </div>
 
-              {releases.length > 0 && (
-                <div className="flex items-end gap-2">
-                  <Select
-                    label="Version"
-                    value={selectedTag}
-                    onChange={setSelectedTag}
-                    options={releases.map((r: any) => {
-                      const t = r.tag_name || r.tag || r.name;
-                      return { value: t, label: t };
-                    })}
-                    className="w-44"
-                  />
-                  <IconButton
-                    icon={<Download />}
-                    title={isDowngrade ? `Downgrade to ${selectedTag}` : `Install ${selectedTag}`}
-                    variant={isDowngrade ? 'warning' : 'primary'}
-                    loading={updating}
-                    disabled={!selectedTag}
-                    onClick={() => setConfirmTag(selectedTag)}
-                  />
-                </div>
-              )}
+              <div className="flex items-end gap-2">
+                <Select
+                  label="Version"
+                  value={selectedTag}
+                  onChange={setSelectedTag}
+                  disabled={releases.length === 0}
+                  title="Select any release or previous version to install or downgrade"
+                  options={
+                    releases.length > 0
+                      ? releases.map((r: any) => {
+                          const t = r.tag || r.tag_name || r.name;
+                          const isCur = semverCompare(t, currentVer) === 0;
+                          return { value: t, label: isCur ? `${t} (Current)` : t };
+                        })
+                      : [{ value: `v${currentVer}`, label: `v${currentVer} (Current)` }]
+                  }
+                  className="w-52"
+                />
+                <IconButton
+                  icon={<Download />}
+                  title={
+                    isDowngrade
+                      ? `Downgrade to ${selectedTag}`
+                      : isSameTag
+                        ? `Reinstall ${selectedTag}`
+                        : `Install ${selectedTag}`
+                  }
+                  variant={isDowngrade ? 'warning' : 'primary'}
+                  loading={updating}
+                  disabled={!selectedTag}
+                  onClick={() => setConfirmTag(selectedTag)}
+                />
+              </div>
             </div>
 
             {updateLogs.length > 0 && (
@@ -206,10 +235,13 @@ export function SystemTab({
             )}
           </Card>
 
-          {versionInfo?.changelog && (
+          {displayChangelog && (
             <Card className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-lg font-semibold text-white">Changelog</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-semibold text-white">Changelog</span>
+                  {selectedTag && <Badge tone="neutral">{selectedTag}</Badge>}
+                </div>
                 <a
                   href="https://github.com/pedrogvm97/Schedulearr/commits/main"
                   target="_blank"
@@ -221,7 +253,7 @@ export function SystemTab({
                 </a>
               </div>
               <pre className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm font-mono text-[#cbd4e1] max-h-96 overflow-y-auto whitespace-pre-wrap leading-relaxed">
-                {versionInfo.changelog}
+                {displayChangelog}
               </pre>
             </Card>
           )}
@@ -230,34 +262,34 @@ export function SystemTab({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {versionInfo?.dockerSocketAvailable ? (
+              {dockerOk ? (
                 <CheckCircle2 className="w-6 h-6 text-[#22c55e]" />
               ) : (
                 <AlertTriangle className="w-6 h-6 text-[#f59e0b]" />
               )}
               <div>
                 <div className="text-lg font-semibold text-white">Docker</div>
-                <Badge tone={versionInfo?.dockerSocketAvailable ? 'ok' : 'warn'}>
-                  {versionInfo?.dockerSocketAvailable ? 'OK' : 'Missing'}
+                <Badge tone={dockerOk ? 'ok' : 'warn'}>
+                  {dockerOk ? 'OK' : 'Missing'}
                 </Badge>
               </div>
             </div>
-            {!versionInfo?.dockerSocketAvailable && (
+            {!dockerOk && (
               <IconButton icon={<Terminal />} title="View Docker socket fix" size="sm" onClick={() => setTroubleshoot('socket')} />
             )}
           </Card>
 
           <Card className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              {selfInfo?.writable !== false ? (
+              {permsOk ? (
                 <CheckCircle2 className="w-6 h-6 text-[#22c55e]" />
               ) : (
                 <AlertTriangle className="w-6 h-6 text-[#ef4444]" />
               )}
               <div>
                 <div className="text-lg font-semibold text-white">Permissions</div>
-                <Badge tone={selfInfo?.writable !== false ? 'ok' : 'danger'}>
-                  {selfInfo?.writable !== false ? 'OK' : 'Read-Only'}
+                <Badge tone={permsOk ? 'ok' : 'danger'}>
+                  {permsOk ? 'OK' : 'Read-Only'}
                 </Badge>
               </div>
             </div>

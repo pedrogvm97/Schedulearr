@@ -171,7 +171,7 @@ export function LibraryExplorerModal({
         onClose={onClose}
         title={library?.title || 'Library'}
         size="full"
-        zIndexClass="z-[320]"
+        zIndexClass="z-[260]"
         headerRight={
           <div className="flex items-center gap-2">
             {instances.length > 0 && (
@@ -220,7 +220,11 @@ export function LibraryExplorerModal({
                       className="rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden cursor-pointer flex flex-col"
                     >
                       <MediaThumb
-                        src={proxyImageUrl(p.posterUrl || p.thumb)}
+                        src={
+                          (p.poster || p.posterUrl || p.thumb || '').startsWith('/api/')
+                            ? p.poster || p.posterUrl || p.thumb
+                            : proxyImageUrl(p.poster || p.posterUrl || p.thumb)
+                        }
                         alt={p.title}
                         fallback={isMovie ? <Film /> : <Tv />}
                         className="w-full aspect-[2/3]"

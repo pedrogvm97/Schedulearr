@@ -148,7 +148,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   const { playingAudio, openExpandedPlayer } = usePlayer();
 
-  const [version, setVersion] = useState('0.7.1');
+  const [version, setVersion] = useState('0.7.2');
   const [downloadsCount, setDownloadsCount] = useState(0);
   const [tasksCount, setTasksCount] = useState(0);
   const [expanded, setExpanded] = useState(false);

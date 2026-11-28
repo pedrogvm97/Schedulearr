@@ -52,6 +52,66 @@ function deterministicColor(name: string, customMap: Record<string, string>): st
   return PALETTE[Math.abs(hash) % PALETTE.length];
 }
 
+function safeImg(url?: string | null): string {
+  if (!url) return '';
+  if (url.startsWith('/api/proxy') || url.startsWith('/')) return url;
+  return proxyImageUrl(url);
+}
+
+function normalizeHistoryItem(h: any) {
+  const userName = typeof h?.user === 'string' ? h.user : h?.user?.name || h?.userName || 'Unknown';
+  const userThumb = typeof h?.user === 'object' ? h?.user?.thumb || undefined : h?.userThumb;
+  const platform =
+    typeof h?.player === 'object'
+      ? h?.player?.platform || h?.player?.title || ''
+      : h?.platform || (typeof h?.player === 'string' ? h.player : '');
+  const posterUrl = h?.poster || h?.posterUrl || h?.thumb || '';
+  return {
+    ...h,
+    user: String(userName),
+    userThumb,
+    platform: String(platform || ''),
+    posterUrl,
+    mediaType: String(h?.mediaType || h?.type || 'movie'),
+    viewedAt: h?.viewedAt ?? h?.date,
+    durationMs: Number(h?.durationMs || 0),
+  };
+}
+
+function normalizeSessionItem(s: any) {
+  const userName = typeof s?.user === 'string' ? s.user : s?.user?.name || 'Viewer';
+  const playerTitle =
+    typeof s?.player === 'object'
+      ? s?.player?.title || s?.player?.platform || 'Player'
+      : s?.player || s?.platform || 'Player';
+  const durationMs = Number(s?.playback?.durationMs ?? s?.durationMs ?? 0);
+  const viewOffsetMs = Number(s?.playback?.viewOffsetMs ?? s?.viewOffsetMs ?? 0);
+  const progressPercent =
+    s?.playback?.progressPercent !== undefined
+      ? Number(s.playback.progressPercent)
+      : durationMs > 0
+        ? Math.round((viewOffsetMs / durationMs) * 100)
+        : 0;
+  const bandwidthMbps = s?.playback?.bandwidthMbps ?? s?.bandwidthMbps ?? '0';
+  const isTranscoding =
+    typeof s?.isTranscoding === 'boolean'
+      ? s.isTranscoding
+      : String(s?.transcode?.streamType || '').toLowerCase() === 'transcode' ||
+        s?.transcode?.videoDecision === 'transcode';
+  return {
+    ...s,
+    user: String(userName),
+    playerLabel: String(playerTitle),
+    posterUrl: s?.poster || s?.posterUrl || s?.thumb || '',
+    durationMs,
+    viewOffsetMs,
+    progressPercent,
+    bandwidthMbps,
+    isTranscoding,
+    streamLabel: s?.transcode?.streamType || (isTranscoding ? 'Transcode' : 'Direct'),
+  };
+}
+
 const RANGES = [
   { days: 1, label: '24h', limit: 300 },
   { days: 7, label: '7d', limit: 600 },
@@ -88,7 +148,13 @@ export function StreamsAnalyticsTab() {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     try {
       const r = await fetch('/api/plex/sessions');
-      if (r.ok) setSessionsData(await r.json());
+      if (r.ok) {
+        const d = await r.json();
+        setSessionsData({
+          ...d,
+          sessions: Array.isArray(d?.sessions) ? d.sessions.map(normalizeSessionItem) : [],
+        });
+      }
     } catch {}
   }, []);
 
@@ -101,9 +167,14 @@ export function StreamsAnalyticsTab() {
         fetch(`/api/plex/history?limit=${limit}`).then((r) => (r.ok ? r.json() : ({} as any))),
         fetch('/api/plex/stats').then((r) => (r.ok ? r.json() : ({} as any))),
       ]);
-      if (sRes) setSessionsData(sRes);
-      setHistory(hRes?.history || []);
-      setStatsLibs(stRes?.stats || []);
+      if (sRes) {
+        setSessionsData({
+          ...sRes,
+          sessions: Array.isArray(sRes?.sessions) ? sRes.sessions.map(normalizeSessionItem) : [],
+        });
+      }
+      setHistory(Array.isArray(hRes?.history) ? hRes.history.map(normalizeHistoryItem) : []);
+      setStatsLibs(Array.isArray(stRes?.stats) ? stRes.stats : []);
     } catch {} finally {
       setLoading(false);
     }
@@ -390,12 +461,12 @@ export function StreamsAnalyticsTab() {
               <div className="py-6 text-center text-base text-[#7f8ba0]">0 active streams</div>
             ) : (
               <div className="space-y-3">
-                {sessions.map((s: any) => {
-                  const pct = s.durationMs > 0 ? Math.round((s.viewOffsetMs / s.durationMs) * 100) : 0;
+                {sessions.map((s: any, idx: number) => {
+                  const pct = s.progressPercent ?? (s.durationMs > 0 ? Math.round((s.viewOffsetMs / s.durationMs) * 100) : 0);
                   return (
-                    <div key={s.id} className="flex flex-col sm:flex-row gap-3.5 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
+                    <div key={s.id || idx} className="flex flex-col sm:flex-row gap-3.5 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                       <MediaThumb
-                        src={proxyImageUrl(s.posterUrl || s.thumb)}
+                        src={safeImg(s.posterUrl)}
                         alt={s.title}
                         fallback={<Film />}
                         className="w-16 h-24 rounded-xl shrink-0"
@@ -407,12 +478,12 @@ export function StreamsAnalyticsTab() {
                               {s.seriesTitle ? `${s.seriesTitle} — ${s.title}` : s.title}
                             </div>
                             <div className="text-sm text-[#aeb8c9] truncate">
-                              {s.user} · {s.player || s.platform} · {s.bandwidthMbps || 0} Mbps
+                              {s.user} · {s.playerLabel} · {s.bandwidthMbps || 0} Mbps
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <Badge tone={s.isTranscoding ? 'warn' : 'ok'}>
-                              {s.isTranscoding ? 'Transcode' : 'Direct'}
+                              {s.streamLabel}
                             </Badge>
                             <IconButton
                               icon={<Square />}
@@ -512,7 +583,7 @@ export function StreamsAnalyticsTab() {
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <MediaThumb
-                          src={proxyImageUrl(h.posterUrl || h.thumb)}
+                          src={safeImg(h.posterUrl || h.thumb)}
                           alt={h.title}
                           fallback={<Film />}
                           className="w-10 h-14 rounded-lg shrink-0"
@@ -586,7 +657,7 @@ export function StreamsAnalyticsTab() {
                   onClick={() => setSelectedMedia({ ...m.item, title: m.title, type: m.type === 'movie' ? 'movie' : 'series' })}
                   className="text-left rounded-xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden cursor-pointer"
                 >
-                  <MediaThumb src={proxyImageUrl(m.poster)} alt={m.title} fallback={<Film />} className="w-full aspect-[2/3]" />
+                  <MediaThumb src={safeImg(m.poster)} alt={m.title} fallback={<Film />} className="w-full aspect-[2/3]" />
                   <div className="p-2.5">
                     <div className="text-sm font-semibold text-white line-clamp-2">{m.title}</div>
                     <div className="text-sm text-[#7f8ba0] tabular-nums">{formatHoursFromMs(m.durationMs)}</div>

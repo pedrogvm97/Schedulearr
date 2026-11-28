@@ -7,17 +7,34 @@ import { formatHoursFromMs, proxyImageUrl, safeDate } from '@/ui/utils/format';
 
 export interface HistoryItemLike {
   id?: string;
-  user: string;
+  user: string | { name?: string; thumb?: string | null };
   userThumb?: string;
   title: string;
   seriesTitle?: string;
   mediaType?: string;
   platform?: string;
+  player?: string | { title?: string; platform?: string };
   date?: string | number;
   viewedAt?: string | number;
   durationMs?: number;
+  poster?: string;
   posterUrl?: string;
   thumb?: string;
+}
+
+function getHistUser(h: HistoryItemLike): string {
+  return typeof h.user === 'string' ? h.user : h.user?.name || 'Unknown';
+}
+
+function getHistPlatform(h: HistoryItemLike): string {
+  if (typeof h.player === 'object' && h.player) return h.player.platform || h.player.title || '';
+  return h.platform || (typeof h.player === 'string' ? h.player : '');
+}
+
+function safeHistImg(url?: string | null): string {
+  if (!url) return '';
+  if (url.startsWith('/api/proxy') || url.startsWith('/')) return url;
+  return proxyImageUrl(url);
 }
 
 export function UserActivityModal({
@@ -36,7 +53,7 @@ export function UserActivityModal({
   onClose: () => void;
 }) {
   const userHistory = useMemo(
-    () => history.filter((h) => h.user === userName),
+    () => history.filter((h) => getHistUser(h) === userName),
     [history, userName]
   );
 
@@ -59,16 +76,17 @@ export function UserActivityModal({
       durationMs += dur;
 
       const label = h.seriesTitle || h.title;
+      const poster = h.poster || h.posterUrl || h.thumb;
       const cur = byTitle.get(label) || {
         title: label,
         type: t || 'show',
-        poster: h.posterUrl || h.thumb,
+        poster,
         durationMs: 0,
         plays: 0,
       };
       cur.durationMs += dur;
       cur.plays += 1;
-      if (!cur.poster && (h.posterUrl || h.thumb)) cur.poster = h.posterUrl || h.thumb;
+      if (!cur.poster && poster) cur.poster = poster;
       byTitle.set(label, cur);
     }
 
@@ -127,7 +145,7 @@ export function UserActivityModal({
               {stats.top.map((item) => (
                 <div key={item.title} className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden">
                   <MediaThumb
-                    src={proxyImageUrl(item.poster)}
+                    src={safeHistImg(item.poster)}
                     alt={item.title}
                     fallback={<User />}
                     className="w-full aspect-[2/3]"
@@ -149,10 +167,11 @@ export function UserActivityModal({
           <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
             {userHistory.slice(0, 100).map((h, i) => {
               const d = safeDate(h.date || h.viewedAt);
+              const plat = getHistPlatform(h);
               return (
                 <div key={h.id || i} className="flex items-center gap-3 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
                   <MediaThumb
-                    src={proxyImageUrl(h.posterUrl || h.thumb)}
+                    src={safeHistImg(h.poster || h.posterUrl || h.thumb)}
                     alt={h.title}
                     fallback={<Film />}
                     className="w-11 h-14 rounded-lg shrink-0"
@@ -162,7 +181,7 @@ export function UserActivityModal({
                       {h.seriesTitle ? `${h.seriesTitle} — ${h.title}` : h.title}
                     </div>
                     <div className="text-sm text-[#7f8ba0] truncate">
-                      {d ? d.toLocaleString() : ''} {h.platform ? `· ${h.platform}` : ''}
+                      {d ? d.toLocaleString() : ''} {plat ? `· ${plat}` : ''}
                     </div>
                   </div>
                 </div>

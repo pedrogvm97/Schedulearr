@@ -884,6 +884,24 @@ export function ScheduleWorkspace() {
       {selectedEvent?.mediaItem && (
         <MediaDetailsModal
           item={selectedEvent.mediaItem}
+          libStatus={{
+            exists: true,
+            hasFile: Boolean(selectedEvent.hasFile),
+            isDownloading: false,
+            sizeOnDisk: selectedEvent.mediaItem?.sizeOnDisk || 0,
+            percentage: selectedEvent.hasFile ? 100 : 0,
+            qualityProfileId: selectedEvent.mediaItem?.qualityProfileId,
+            instances: selectedEvent.instanceId
+              ? [
+                  {
+                    id: selectedEvent.instanceId,
+                    name: selectedEvent.instanceName,
+                    internalId: selectedEvent.mediaItem?.id || selectedEvent.mediaItem?.seriesId,
+                    colorHex: selectedEvent.instanceColor,
+                  },
+                ]
+              : [],
+          }}
           onClose={() => setSelectedEvent(null)}
         />
       )}

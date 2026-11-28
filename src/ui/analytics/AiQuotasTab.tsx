@@ -110,7 +110,15 @@ export function AiQuotasTab() {
 
   const providers: any[] = analytics?.providers || [];
   const selectedProvider = providers.find((p) => p.id === selectedProviderId) || providers[0] || null;
-  const buckets: any[] = analytics?.buckets || [];
+  const buckets: any[] = useMemo(
+    () =>
+      (analytics?.buckets || []).map((b: any) => {
+        const raw = String(b.label || b.bucket || '');
+        const label = raw.length >= 16 ? raw.slice(11, 16) : raw.length >= 10 ? raw.slice(5, 10) : raw;
+        return { ...b, label };
+      }),
+    [analytics?.buckets]
+  );
   const totals = analytics?.totals || {};
   const recentEvents: any[] = analytics?.recentEvents || [];
   const aiPaused = Boolean(analytics?.aiPaused || studio?.config?.aiPaused);
@@ -222,8 +230,8 @@ export function AiQuotasTab() {
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:divide-x sm:divide-white/[0.07] flex-1">
           {[
-            { label: 'Images', val: totals.imagesGenerated ?? 0 },
-            { label: 'Audio', val: `${Number(totals.audioHours || 0).toFixed(1)}h` },
+            { label: 'Images', val: totals.totalImages ?? totals.imagesGenerated ?? 0 },
+            { label: 'Audio', val: `${Number(totals.totalAudioHours ?? totals.audioHours ?? 0).toFixed(1)}h` },
             { label: 'Requests', val: totals.totalRequests ?? 0 },
             { label: 'Tokens', val: Number(totals.totalTokens || 0).toLocaleString() },
           ].map((k) => (
@@ -338,7 +346,7 @@ export function AiQuotasTab() {
           {[
             { title: 'RPM', key: 'peakRpm', limit: selectedProvider?.rpmLimit || 15, color: '#14b8a6' },
             { title: 'TPM', key: 'peakTpm', limit: selectedProvider?.tpmLimit || 1000000, color: '#38bdf8' },
-            { title: 'RPD', key: 'requests', limit: selectedProvider?.rpdLimit || 1500, color: '#f59e0b' },
+            { title: 'RPD', key: 'peakRpd', limit: selectedProvider?.rpdLimit || 1500, color: '#f59e0b' },
           ].map((chart) => (
             <div key={chart.title} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
               <div className="flex items-center justify-between">
@@ -389,10 +397,15 @@ export function AiQuotasTab() {
       <div className="space-y-3">
         {providers.map((prov) => {
           const isEditing = editingProviderId === prov.id;
-          const rpdPct = prov.rpdLimit ? Math.round(((prov.rpdUsed || 0) / prov.rpdLimit) * 100) : 0;
-          const imgPct = prov.dailyImagesLimit ? Math.round(((prov.dailyImagesUsed || 0) / prov.dailyImagesLimit) * 100) : 0;
-          const audPct = prov.dailyAudioHoursLimit ? Math.round(((prov.dailyAudioHoursUsed || 0) / prov.dailyAudioHoursLimit) * 100) : 0;
+          const rpdUsed = Number(prov.requestsToday ?? prov.rpdUsed ?? 0);
+          const imgUsed = Number(prov.imagesToday ?? prov.dailyImagesUsed ?? 0);
+          const audUsed = Number(prov.audioHoursToday ?? prov.dailyAudioHoursUsed ?? 0);
+          const latencyMs = prov.lastPingLatencyMs ?? prov.pingMs;
+          const rpdPct = prov.rpdLimit ? Math.round((rpdUsed / prov.rpdLimit) * 100) : 0;
+          const imgPct = prov.dailyImagesLimit ? Math.round((imgUsed / prov.dailyImagesLimit) * 100) : 0;
+          const audPct = prov.dailyAudioHoursLimit ? Math.round((audUsed / prov.dailyAudioHoursLimit) * 100) : 0;
           const tiers: any[] = prov.availableTiers || [];
+          const tierLabel = prov.tierLabel || tiers.find((t) => t.id === prov.tierId)?.label || prov.tierId;
 
           return (
             <Card key={prov.id} className="space-y-4">
@@ -402,17 +415,17 @@ export function AiQuotasTab() {
                   <Badge tone={prov.status === 'healthy' ? 'ok' : prov.status === 'rate_limited' ? 'warn' : prov.status === 'unconfigured' ? 'neutral' : 'danger'}>
                     {prov.status || 'ready'}
                   </Badge>
-                  {prov.tierLabel && <Badge tone="info">{prov.tierLabel}</Badge>}
-                  {prov.pingMs !== undefined && <Badge tone="neutral">{prov.pingMs} ms</Badge>}
+                  {tierLabel && <Badge tone="info">{tierLabel}</Badge>}
+                  {latencyMs !== undefined && latencyMs !== null && <Badge tone="neutral">{latencyMs} ms</Badge>}
                 </div>
                 <IconButton icon={<Sliders />} title="Edit provider tier & quota limits" size="sm" active={isEditing} onClick={() => openLimitsEditor(prov)} />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {[
-                  { label: 'RPD', used: prov.rpdUsed || 0, max: prov.rpdLimit || 0, pct: rpdPct },
-                  { label: 'Images', used: prov.dailyImagesUsed || 0, max: prov.dailyImagesLimit || 0, pct: imgPct },
-                  { label: 'Audio (h)', used: Number(prov.dailyAudioHoursUsed || 0).toFixed(1), max: prov.dailyAudioHoursLimit || 0, pct: audPct },
+                  { label: 'RPD', used: rpdUsed, max: prov.rpdLimit || 0, pct: rpdPct },
+                  { label: 'Images', used: imgUsed, max: prov.dailyImagesLimit || 0, pct: imgPct },
+                  { label: 'Audio (h)', used: audUsed.toFixed(1), max: prov.dailyAudioHoursLimit || 0, pct: audPct },
                 ].map((bar) => (
                   <div key={bar.label} className="p-3 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-1.5">
                     <div className="flex justify-between text-sm tabular-nums">
@@ -489,17 +502,28 @@ export function AiQuotasTab() {
             <Badge tone="neutral">{recentEvents.length}</Badge>
           </div>
           <div className="space-y-1.5 max-h-64 overflow-y-auto">
-            {recentEvents.slice(0, 40).map((ev, i) => (
-              <div key={ev.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Badge tone={ev.status === 'error' || ev.error ? 'danger' : 'ok'}>{ev.provider || ev.type || 'API'}</Badge>
-                  <span className="text-white truncate">{ev.operation || ev.model || ev.message || 'Request'}</span>
+            {recentEvents.slice(0, 40).map((ev, i) => {
+              const isErr = ev.success === false || ev.status === 'error' || Boolean(ev.error);
+              const detailText =
+                [ev.task_type, ev.book_title, ev.detail].filter(Boolean).join(' · ') ||
+                ev.operation ||
+                ev.model ||
+                ev.message ||
+                'Request';
+              return (
+                <div key={ev.id || i} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0d1016] border border-white/[0.07] text-sm">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Badge tone={ev.rate_limited ? 'warn' : isErr ? 'danger' : 'ok'}>
+                      {ev.provider_label || ev.provider || ev.type || 'API'}
+                    </Badge>
+                    <span className="text-white truncate">{detailText}</span>
+                  </div>
+                  <span className="text-[#7f8ba0] font-mono shrink-0 tabular-nums">
+                    {ev.timestamp ? new Date(ev.timestamp).toLocaleString() : ''}
+                  </span>
                 </div>
-                <span className="text-[#7f8ba0] font-mono shrink-0">
-                  {ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : ''}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Card>
       )}
