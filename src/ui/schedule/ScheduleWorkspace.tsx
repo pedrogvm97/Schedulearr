@@ -551,19 +551,28 @@ export function ScheduleWorkspace() {
                     <div className="flex flex-wrap gap-1.5">
                       {instances.map((inst) => {
                         const active = selectedInstanceIds.includes(inst.id);
+                        const hex = twColorToHex(inst.color);
                         return (
-                          <TextButton
+                          <button
                             key={inst.id}
-                            size="sm"
-                            active={active}
+                            type="button"
                             onClick={() =>
                               setSelectedInstanceIds((prev) =>
                                 prev.includes(inst.id) ? prev.filter((x) => x !== inst.id) : [...prev, inst.id]
                               )
                             }
+                            style={
+                              active
+                                ? { backgroundColor: `${hex}22`, borderColor: `${hex}55` }
+                                : { borderColor: `${hex}24` }
+                            }
+                            className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                              active ? 'text-white' : 'bg-white/[0.02] text-[#8794a8] hover:text-white'
+                            }`}
                           >
-                            {inst.name}
-                          </TextButton>
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hex }} />
+                            <span>{inst.name}</span>
+                          </button>
                         );
                       })}
                     </div>
@@ -629,6 +638,7 @@ export function ScheduleWorkspace() {
                     <div className={items.length === 1 ? 'grid grid-cols-1' : 'grid grid-cols-1 md:grid-cols-2 gap-3.5'}>
                       {items.map((ev) => {
                         const clickable = Boolean(ev.mediaItem);
+                        const hex = ev.instanceColor ? twColorToHex(ev.instanceColor) : null;
                         const eps = ev._episodes || [];
                         const epLabel =
                           eps.length > 1
@@ -641,8 +651,18 @@ export function ScheduleWorkspace() {
                           <div
                             key={ev.id}
                             onClick={() => clickable && setSelectedEvent(ev)}
+                            style={
+                              hex
+                                ? {
+                                    borderColor: `${hex}26`,
+                                    borderLeftWidth: 3,
+                                    borderLeftColor: hex,
+                                    backgroundImage: `linear-gradient(90deg, ${hex}12 0%, transparent 42%)`,
+                                  }
+                                : undefined
+                            }
                             className={`flex gap-4 p-3.5 rounded-xl bg-[#11141a] border border-white/[0.06] transition-colors ${
-                              clickable ? 'hover:border-white/[0.16] hover:bg-[#151922] cursor-pointer' : ''
+                              clickable ? 'hover:border-white/[0.18] hover:bg-[#151922] cursor-pointer' : ''
                             }`}
                           >
                             <MediaThumb
@@ -668,10 +688,20 @@ export function ScheduleWorkspace() {
                                 </Badge>
                                 {ev.releaseType && <Badge tone="neutral">{ev.releaseType}</Badge>}
                                 {ev.instanceName && (
-                                  <span className="inline-flex items-center gap-1.5 text-sm text-[#8794a8]">
+                                  <span
+                                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-sm font-medium text-[#d8e0ec]"
+                                    style={
+                                      hex
+                                        ? {
+                                            backgroundColor: `${hex}18`,
+                                            border: `1px solid ${hex}36`,
+                                          }
+                                        : undefined
+                                    }
+                                  >
                                     <span
-                                      className="w-2 h-2 rounded-full"
-                                      style={{ backgroundColor: twColorToHex(ev.instanceColor) }}
+                                      className="w-2 h-2 rounded-full shrink-0"
+                                      style={{ backgroundColor: hex || twColorToHex(ev.instanceColor) }}
                                     />
                                     {ev.instanceName}
                                   </span>
@@ -690,12 +720,23 @@ export function ScheduleWorkspace() {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {filteredEvents.map((ev) => {
                 const clickable = Boolean(ev.mediaItem);
+                const hex = ev.instanceColor ? twColorToHex(ev.instanceColor) : null;
                 return (
                   <div
                     key={ev.id}
                     onClick={() => clickable && setSelectedEvent(ev)}
+                    style={
+                      hex
+                        ? {
+                            borderColor: `${hex}26`,
+                            borderBottomWidth: 2,
+                            borderBottomColor: `${hex}99`,
+                            backgroundImage: `linear-gradient(180deg, transparent 74%, ${hex}12 100%)`,
+                          }
+                        : undefined
+                    }
                     className={`rounded-xl bg-[#11141a] border border-white/[0.06] overflow-hidden flex flex-col transition-colors ${
-                      clickable ? 'hover:border-white/[0.16] cursor-pointer' : ''
+                      clickable ? 'hover:border-white/[0.18] cursor-pointer' : ''
                     }`}
                   >
                     <MediaThumb
@@ -706,9 +747,12 @@ export function ScheduleWorkspace() {
                     />
                     <div className="p-3 space-y-1">
                       <div className="text-base font-semibold text-white line-clamp-1">{ev.seriesTitle || ev.title}</div>
-                      <div className="flex items-center justify-between text-sm text-[#7b879c]">
-                        <span>{shortDate(safeDate(ev.releaseDate) || new Date())}</span>
-                        <span className={`w-2 h-2 rounded-full ${ev.hasFile ? 'bg-[#22c55e]' : 'bg-[#f59e0b]'}`} />
+                      <div className="flex items-center justify-between gap-2 text-sm text-[#7b879c]">
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          {hex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />}
+                          <span>{shortDate(safeDate(ev.releaseDate) || new Date())}</span>
+                        </span>
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${ev.hasFile ? 'bg-[#22c55e]' : 'bg-[#f59e0b]'}`} />
                       </div>
                     </div>
                   </div>
@@ -719,11 +763,21 @@ export function ScheduleWorkspace() {
             <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
               {filteredEvents.map((ev) => {
                 const clickable = Boolean(ev.mediaItem);
+                const hex = ev.instanceColor ? twColorToHex(ev.instanceColor) : null;
                 return (
                   <div
                     key={ev.id}
                     onClick={() => clickable && setSelectedEvent(ev)}
-                    className={`flex items-center justify-between gap-4 py-3 px-2 transition-colors ${
+                    style={
+                      hex
+                        ? {
+                            borderLeftWidth: 3,
+                            borderLeftColor: `${hex}cc`,
+                            backgroundImage: `linear-gradient(90deg, ${hex}0c 0%, transparent 32%)`,
+                          }
+                        : undefined
+                    }
+                    className={`flex items-center justify-between gap-4 py-3 px-3 transition-colors ${
                       clickable ? 'hover:bg-white/[0.03] cursor-pointer' : ''
                     }`}
                   >
@@ -733,6 +787,12 @@ export function ScheduleWorkspace() {
                       {ev.seasonNumber !== undefined && ev.episodeNumber !== undefined && (
                         <span className="text-sm font-mono text-[#7b879c] shrink-0">
                           S{String(ev.seasonNumber).padStart(2, '0')}E{String(ev.episodeNumber).padStart(2, '0')}
+                        </span>
+                      )}
+                      {ev.instanceName && (
+                        <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#8794a8] shrink-0">
+                          {hex && <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: hex }} />}
+                          {ev.instanceName}
                         </span>
                       )}
                     </div>
@@ -842,19 +902,25 @@ export function ScheduleWorkspace() {
             <div className="pt-6 border-t border-white/[0.07] space-y-2.5">
               <div className="text-base font-semibold text-white">Upcoming</div>
               <div className="divide-y divide-white/[0.05]">
-                {upcomingItems.map((ev) => (
+                {upcomingItems.map((ev) => {
+                  const hex = ev.instanceColor ? twColorToHex(ev.instanceColor) : null;
+                  return (
                   <button
                     key={ev.id}
                     type="button"
                     onClick={() => ev.mediaItem && setSelectedEvent(ev)}
                     className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:text-white transition-colors cursor-pointer"
                   >
-                    <span className="text-sm font-medium text-[#d8e0ec] truncate">{ev.seriesTitle || ev.title}</span>
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      {hex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />}
+                      <span className="text-sm font-medium text-[#d8e0ec] truncate">{ev.seriesTitle || ev.title}</span>
+                    </span>
                     <span className="text-sm font-mono text-[#657185] shrink-0">
                       {shortDate(safeDate(ev.releaseDate) || new Date())}
                     </span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -864,17 +930,23 @@ export function ScheduleWorkspace() {
             <div className="pt-6 border-t border-white/[0.07] space-y-2.5">
               <div className="text-base font-semibold text-white">Ready</div>
               <div className="divide-y divide-white/[0.05]">
-                {readyItems.map((ev) => (
+                {readyItems.map((ev) => {
+                  const hex = ev.instanceColor ? twColorToHex(ev.instanceColor) : null;
+                  return (
                   <button
                     key={ev.id}
                     type="button"
                     onClick={() => ev.mediaItem && setSelectedEvent(ev)}
                     className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:text-white transition-colors cursor-pointer"
                   >
-                    <span className="text-sm font-medium text-[#d8e0ec] truncate">{ev.seriesTitle || ev.title}</span>
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      {hex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />}
+                      <span className="text-sm font-medium text-[#d8e0ec] truncate">{ev.seriesTitle || ev.title}</span>
+                    </span>
                     <Check className="w-4 h-4 text-[#14b8a6] shrink-0" />
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

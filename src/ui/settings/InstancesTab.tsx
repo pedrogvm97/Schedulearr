@@ -882,8 +882,13 @@ export function InstancesTab({
               return (
                 <div
                   key={inst.id}
-                  className="flex flex-col justify-between gap-4 p-4 rounded-xl bg-[#0d1016] border border-white/[0.07]"
-                  style={{ borderLeftWidth: 4, borderLeftColor: hex }}
+                  className="flex flex-col justify-between gap-4 p-4 rounded-xl bg-[#0d1016] border transition-colors"
+                  style={{
+                    borderColor: `${hex}28`,
+                    borderLeftWidth: 3.5,
+                    borderLeftColor: hex,
+                    backgroundImage: `linear-gradient(90deg, ${hex}12 0%, transparent 48%)`,
+                  }}
                 >
                   <div className="space-y-2 min-w-0">
                     <div className="flex items-center justify-between gap-2">
@@ -893,7 +898,16 @@ export function InstancesTab({
                           {inst.name}
                         </span>
                       </div>
-                      <Badge tone="neutral">{inst.type}</Badge>
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium text-[#d8e0ec] whitespace-nowrap"
+                        style={{
+                          backgroundColor: `${hex}1a`,
+                          border: `1px solid ${hex}36`,
+                        }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />
+                        {inst.type}
+                      </span>
                     </div>
                     <div className="text-sm font-mono text-[#aeb8c9] truncate" title={inst.url}>
                       {inst.url}

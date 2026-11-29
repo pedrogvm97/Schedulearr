@@ -228,8 +228,23 @@ export function IndexersTab() {
               Boolean(idx.rule?.max_snatches && grabs >= idx.rule.max_snatches) ||
               Boolean(idx.rule?.max_size_bytes && (idx.rule.current_size_bytes || 0) >= idx.rule.max_size_bytes);
 
+            const hex = twColorToHex(idx.prowlarr_color);
+
             return (
-              <Card key={key} className={`space-y-4 ${limitHit ? 'border-[#f59e0b]/60' : ''}`}>
+              <Card
+                key={key}
+                className={`space-y-4 ${limitHit ? 'border-[#f59e0b]/60' : ''}`}
+                style={
+                  limitHit
+                    ? { borderLeftWidth: 3.5, borderLeftColor: hex }
+                    : {
+                        borderColor: `${hex}28`,
+                        borderLeftWidth: 3.5,
+                        borderLeftColor: hex,
+                        backgroundImage: `linear-gradient(90deg, ${hex}12 0%, transparent 45%)`,
+                      }
+                }
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
                     <div className="text-lg font-semibold text-white truncate">{idx.name}</div>

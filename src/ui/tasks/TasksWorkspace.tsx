@@ -11,6 +11,7 @@ import {
   BatteryCharging,
   BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -19,6 +20,7 @@ import {
   Cpu,
   ExternalLink,
   Film,
+  Globe,
   HardDrive,
   Headphones,
   Image as ImageIcon,
@@ -36,10 +38,12 @@ import {
   RotateCcw,
   Settings,
   ShieldAlert,
+  Shuffle,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
   Square,
+  Subtitles,
   Terminal,
   Trash2,
   Upload,
@@ -57,6 +61,7 @@ import {
   Modal,
   Switch,
   Select,
+  TextField,
   SearchBar,
   Card,
   Badge,
@@ -272,6 +277,11 @@ export function TasksWorkspace() {
   // Audiobooks tab state
   const [selectedAddBook, setSelectedAddBook] = useState<string>('');
 
+  // Movie Subtitles (FlashSubs) tab state
+  const [subView, setSubView] = useState<'queue' | 'generated' | 'logs'>('queue');
+  const [subSearch, setSubSearch] = useState<string>('');
+  const [subBrandDraft, setSubBrandDraft] = useState<string>('');
+
   // Photos tab state
   const [photoSearch, setPhotoSearch] = useState<string>('');
   const [photoStatus, setPhotoStatus] = useState<PhotoStatusFilter>('all');
@@ -404,6 +414,70 @@ export function TasksWorkspace() {
   const epgSchedules: any[] = Array.isArray(data?.epgSchedules) ? data.epgSchedules : [];
   const activeDvr: any[] = Array.isArray(data?.dvr?.active) ? data.dvr.active : [];
   const scheduledDvr: any[] = Array.isArray(data?.dvr?.scheduled) ? data.dvr.scheduled : [];
+  const videoSubs = data?.videoSubtitles || null;
+  const subQueue: any[] = Array.isArray(videoSubs?.queue) ? videoSubs.queue : [];
+  const subGenerated: any[] = Array.isArray(videoSubs?.subtitles) ? videoSubs.subtitles : [];
+  const subHistory: any[] = Array.isArray(videoSubs?.history) ? videoSubs.history : [];
+  const subTargetLangs: string[] = Array.isArray(videoSubs?.targetLanguages) ? videoSubs.targetLanguages : ['pt', 'en'];
+  const subSupportedLangs: any[] =
+    Array.isArray(videoSubs?.supportedLanguages) && videoSubs.supportedLanguages.length > 0
+      ? videoSubs.supportedLanguages
+      : [
+          { code: 'pt', name: 'Portuguese' },
+          { code: 'pt-br', name: 'Portuguese (Brazil)' },
+          { code: 'en', name: 'English' },
+          { code: 'es', name: 'Spanish' },
+          { code: 'fr', name: 'French' },
+          { code: 'de', name: 'German' },
+          { code: 'it', name: 'Italian' },
+          { code: 'nl', name: 'Dutch' },
+          { code: 'pl', name: 'Polish' },
+          { code: 'ja', name: 'Japanese' },
+          { code: 'ko', name: 'Korean' },
+          { code: 'zh', name: 'Chinese' },
+          { code: 'ru', name: 'Russian' },
+          { code: 'sv', name: 'Swedish' },
+          { code: 'tr', name: 'Turkish' },
+          { code: 'ar', name: 'Arabic' },
+        ];
+  const subModels: any[] =
+    Array.isArray(videoSubs?.models) && videoSubs.models.length > 0
+      ? videoSubs.models
+      : [
+          { id: 'medium-q5_0', label: 'Medium Q5 (Recommended)', sizeMb: 539 },
+          { id: 'large-v3-turbo-q5_0', label: 'Large-v3 Turbo Q5 (Max Quality)', sizeMb: 574 },
+          { id: 'small', label: 'Small (Balanced)', sizeMb: 466 },
+          { id: 'base', label: 'Base (Fast)', sizeMb: 142 },
+          { id: 'tiny', label: 'Tiny (Fastest)', sizeMb: 75 },
+        ];
+  const subLibraries: any[] = Array.isArray(videoSubs?.libraries) ? videoSubs.libraries : [];
+  const subActiveJob = videoSubs?.cpu?.currentJob || null;
+
+  useEffect(() => {
+    if (videoSubs?.brandLabel && !subBrandDraft) {
+      setSubBrandDraft(videoSubs.brandLabel);
+    }
+  }, [videoSubs?.brandLabel, subBrandDraft]);
+
+  const filteredSubQueue = useMemo(() => {
+    const q = subSearch.trim().toLowerCase();
+    if (!q) return subQueue;
+    return subQueue.filter((item) =>
+      `${item.mediaTitle || ''} ${item.libraryName || ''} ${(item.detectedSubLanguages || []).join(' ')}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [subQueue, subSearch]);
+
+  const filteredSubGenerated = useMemo(() => {
+    const q = subSearch.trim().toLowerCase();
+    if (!q) return subGenerated;
+    return subGenerated.filter((s) =>
+      `${s.media_title || ''} ${s.language_name || ''} ${s.language || ''} ${s.sub_path || ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [subGenerated, subSearch]);
 
   const activeTransfers: any[] = Array.isArray(data?.transfers?.active) ? data.transfers.active : [];
   const recentTransfers: any[] = Array.isArray(data?.transfers?.recent) ? data.transfers.recent : [];
@@ -1118,9 +1192,30 @@ export function TasksWorkspace() {
               {/* Queued Books Section */}
               <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-lg font-semibold text-[#f4f6f9]">Queue</span>
-                    <Badge tone="accent">{queuedBooks.length}</Badge>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-lg font-semibold text-[#f4f6f9]">Queue</span>
+                      <Badge tone="accent">{queuedBooks.length}</Badge>
+                    </div>
+                    <span className="hidden sm:inline-block h-5 w-px bg-white/[0.08]" />
+                    <div
+                      className="flex items-center gap-2"
+                      title="Automatically add a random incomplete book to the queue whenever the current item finishes"
+                    >
+                      <Shuffle className={cn('w-4 h-4', studioConfig.autoQueueRandomBooks ? 'text-[#14b8a6]' : 'text-[#657185]')} />
+                      <span className="text-sm font-medium text-[#cbd4e1]">Auto-Random</span>
+                      <Switch
+                        checked={Boolean(studioConfig.autoQueueRandomBooks)}
+                        disabled={Boolean(busyMap.autoRandomBooks)}
+                        title="Automatically add a random incomplete book when the queue finishes"
+                        onChange={(checked) =>
+                          void postTaskAction(
+                            { action: 'update_studio_limits', autoQueueRandomBooks: checked },
+                            'autoRandomBooks'
+                          )
+                        }
+                      />
+                    </div>
                   </div>
 
                   {availableBooks.length > 0 && (
@@ -1547,6 +1642,518 @@ export function TasksWorkspace() {
           {/* ── TAB 2: TV & MOVIES ── */}
           {activeTab === 'tv_movies' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Movie Subtitles (FlashSubs) Full-Width Engine Card */}
+              <div className="lg:col-span-2 rounded-xl bg-[#11141a] border border-white/[0.07] overflow-hidden">
+                {/* Header */}
+                <div className="px-4 py-3.5 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <Subtitles className="w-5 h-5 text-[#14b8a6] shrink-0" />
+                    <span className="text-lg font-semibold text-[#f4f6f9]">Subtitles</span>
+                    <Badge dot tone={subActiveJob ? 'accent' : videoSubs?.enabled ? 'ok' : 'neutral'}>
+                      {subActiveJob
+                        ? `${subActiveJob.progressPct}%`
+                        : videoSubs?.enabled
+                          ? 'Active'
+                          : 'Paused'}
+                    </Badge>
+                    <Badge tone="neutral" title="Output subtitle branding">
+                      {videoSubs?.brandLabel || 'FlashSubs'} · {subTargetLangs.map((l) => l.toUpperCase()).join(', ')}
+                    </Badge>
+                    {Number(videoSubs?.noSubsCount || 0) > 0 && (
+                      <Badge tone="warn" title="Movies with zero subtitles detected">
+                        {videoSubs.noSubsCount} No Subs
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {subActiveJob ? (
+                      <IconButton
+                        size="sm"
+                        variant="danger"
+                        icon={<Square />}
+                        title="Stop active subtitle job (saves checkpoint to resume later)"
+                        loading={Boolean(busyMap.subStop)}
+                        onClick={() =>
+                          void postTaskAction({ action: 'video_ai_action', subAction: 'stop_current' }, 'subStop')
+                        }
+                      />
+                    ) : (
+                      <IconButton
+                        size="sm"
+                        variant="primary"
+                        icon={<Play />}
+                        title="Run next movie in subtitle queue now"
+                        disabled={subQueue.length === 0}
+                        loading={Boolean(busyMap.subRunNext)}
+                        onClick={() =>
+                          void postTaskAction({ action: 'video_ai_action', subAction: 'run_next' }, 'subRunNext')
+                        }
+                      />
+                    )}
+
+                    {/* Settings Popover (Model, Threads, Brand Label, Embed MKV, Libraries) */}
+                    <Popover
+                      align="right"
+                      widthClass="w-80 sm:w-[360px]"
+                      trigger={({ open, toggle }) => (
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          icon={<SlidersHorizontal />}
+                          title="Subtitle engine quality, model, branding & library settings"
+                          active={open}
+                          onClick={toggle}
+                        />
+                      )}
+                    >
+                      <MenuSection label="Quality Model">
+                        <Select
+                          value={videoSubs?.modelId || 'medium-q5_0'}
+                          onChange={(v) =>
+                            void postTaskAction({ action: 'video_ai_action', subAction: 'set_model', modelId: v }, 'subModel')
+                          }
+                          options={
+                            subModels.length > 0
+                              ? subModels.map((m) => ({
+                                  value: m.id,
+                                  label: `${m.label} · ${m.sizeMb}MB${(videoSubs?.installedModels || []).includes(m.id) ? ' ✓' : ''}`,
+                                }))
+                              : [{ value: 'medium-q5_0', label: 'Medium Q5 (Quality)' }]
+                          }
+                        />
+                      </MenuSection>
+
+                      <MenuSection label="CPU Threads">
+                        <Select
+                          value={String(videoSubs?.cpuThreads || 2)}
+                          onChange={(v) =>
+                            void postTaskAction({ action: 'video_ai_action', subAction: 'set_threads', threads: Number(v) })
+                          }
+                          options={[1, 2, 3, 4, 6, 8].map((n) => ({ value: String(n), label: `${n} Threads` }))}
+                        />
+                      </MenuSection>
+
+                      <MenuSection label="Label & Plex">
+                        <div className="space-y-3">
+                          <div className="flex items-end gap-1.5">
+                            <TextField
+                              label="Label"
+                              value={subBrandDraft}
+                              onChange={(e) => setSubBrandDraft(e.target.value)}
+                              placeholder="FlashSubs"
+                              className="flex-1"
+                            />
+                            <IconButton
+                              size="sm"
+                              variant="primary"
+                              icon={<Check />}
+                              title="Save subtitle label (e.g. FlashSubs - PT)"
+                              loading={Boolean(busyMap.subBrand)}
+                              onClick={() =>
+                                void postTaskAction(
+                                  { action: 'video_ai_action', subAction: 'set_brand_label', brandLabel: subBrandDraft || 'FlashSubs' },
+                                  'subBrand'
+                                )
+                              }
+                            />
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span
+                              className="text-sm text-[#cbd4e1]"
+                              title="Also embeds subtitle into MKV with track title e.g. 'FlashSubs - PT' so Plex displays the exact name in its subtitle menu (external .srt is always saved)"
+                            >
+                              Embed MKV Title
+                            </span>
+                            <Switch
+                              checked={Boolean(videoSubs?.embedMkvTitle)}
+                              title="Embed 'FlashSubs - LANG' track title into MKV containers"
+                              onChange={(checked) =>
+                                void postTaskAction({ action: 'video_ai_action', subAction: 'set_embed_mkv', enabled: checked })
+                              }
+                            />
+                          </div>
+                        </div>
+                      </MenuSection>
+
+                      {subLibraries.length > 0 && (
+                        <MenuSection label="Libraries">
+                          <div className="space-y-2">
+                            {subLibraries.map((lib) => (
+                              <div key={lib.id} className="flex items-center justify-between gap-2">
+                                <span className="text-sm text-white truncate">
+                                  {lib.name}
+                                  {lib.itemCount ? ` (${lib.itemCount})` : ''}
+                                </span>
+                                <Switch
+                                  checked={Boolean(lib.autoProcess)}
+                                  title={`Toggle ${lib.name} for automatic subtitle generation`}
+                                  onChange={(checked) =>
+                                    void postTaskAction({
+                                      action: 'video_ai_action',
+                                      subAction: 'toggle_library',
+                                      libraryId: lib.id,
+                                      enabled: checked,
+                                    })
+                                  }
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </MenuSection>
+                      )}
+
+                      <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between gap-2">
+                        <TextButton
+                          size="sm"
+                          className="flex-1"
+                          onClick={() =>
+                            void postTaskAction({ action: 'video_ai_action', subAction: 'sync_to_media' }, 'subSync')
+                          }
+                        >
+                          Sync Folder
+                        </TextButton>
+                        {Number(videoSubs?.skippedCount || 0) > 0 && (
+                          <TextButton
+                            size="sm"
+                            onClick={() =>
+                              void postTaskAction({ action: 'video_ai_action', subAction: 'clear_skipped' }, 'subClearSkip')
+                            }
+                          >
+                            Restore ({videoSubs.skippedCount})
+                          </TextButton>
+                        )}
+                      </div>
+                    </Popover>
+
+                    <Switch
+                      checked={Boolean(videoSubs?.enabled)}
+                      disabled={Boolean(busyMap.subToggle)}
+                      title="Enable or disable automatic movie subtitle worker"
+                      onChange={(checked) =>
+                        void postTaskAction(
+                          { action: 'video_ai_action', subAction: 'toggle_enabled', enabled: checked },
+                          'subToggle'
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Live Active Movie Job Telemetry Strip */}
+                {subActiveJob && (
+                  <div className="px-4 py-3.5 border-b border-white/[0.06] bg-[#14b8a6]/[0.06] space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#14b8a6] shrink-0" />
+                        <span className="text-base font-semibold text-white truncate">{subActiveJob.title}</span>
+                        <Badge tone="accent">{subActiveJob.stageLabel}</Badge>
+                        {subActiveJob.totalChunks > 1 && (
+                          <Badge tone="neutral">
+                            {subActiveJob.currentChunk}/{subActiveJob.totalChunks}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 text-sm tabular-nums text-[#cbd4e1]">
+                        {subActiveJob.cuesDetected > 0 && <span>{subActiveJob.cuesDetected} cues</span>}
+                        <span>{formatDurationHuman(subActiveJob.elapsedSeconds)}</span>
+                        {subActiveJob.etaSeconds !== null && subActiveJob.etaSeconds > 0 && (
+                          <span className="text-[#5eead4]">ETA {formatDurationHuman(subActiveJob.etaSeconds)}</span>
+                        )}
+                        <span className="font-semibold text-white">{subActiveJob.progressPct}%</span>
+                      </div>
+                    </div>
+                    <ProgressBar percent={Number(subActiveJob.progressPct || 0)} tone="accent" height="sm" />
+                  </div>
+                )}
+
+                {/* Target Languages Multi-Select Strip */}
+                <div className="px-4 py-3 border-b border-white/[0.06] flex flex-wrap items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-[#7b879c] mr-1 shrink-0" />
+                  {subSupportedLangs.map((lang) => {
+                    const active = subTargetLangs.includes(lang.code);
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        title={`${lang.name} (${videoSubs?.brandLabel || 'FlashSubs'} - ${lang.code.toUpperCase()})`}
+                        onClick={() => {
+                          const next = active
+                            ? subTargetLangs.length > 1
+                              ? subTargetLangs.filter((c) => c !== lang.code)
+                              : subTargetLangs
+                            : [...subTargetLangs, lang.code];
+                          void postTaskAction({
+                            action: 'video_ai_action',
+                            subAction: 'set_languages',
+                            languages: next,
+                          });
+                        }}
+                        className={cn(
+                          'h-8 px-2.5 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 border transition-colors cursor-pointer',
+                          active
+                            ? 'bg-[#14b8a6]/15 border-[#14b8a6]/60 text-white'
+                            : 'bg-white/[0.02] border-white/[0.06] text-[#8794a8] hover:text-white hover:border-white/[0.15]'
+                        )}
+                      >
+                        <span>{lang.flag}</span>
+                        <span>{lang.code.toUpperCase()}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Queue / Generated / Logs Switcher + Priority + Filter */}
+                <div className="px-4 py-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="inline-flex items-center rounded-lg bg-white/[0.03] p-0.5">
+                    {(
+                      [
+                        { id: 'queue', label: `Queue (${videoSubs?.queueCount ?? subQueue.length})` },
+                        { id: 'generated', label: `Done (${subGenerated.length})` },
+                        { id: 'logs', label: `Logs (${subHistory.length})` },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setSubView(t.id)}
+                        className={cn(
+                          'h-8 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer',
+                          subView === t.id ? 'bg-white/[0.1] text-white' : 'text-[#8794a8] hover:text-white'
+                        )}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-none justify-end">
+                    {subView === 'queue' && (
+                      <Select
+                        value={videoSubs?.priorityRule || 'no_subtitles_recent'}
+                        title="Queue priority order"
+                        onChange={(v) =>
+                          void postTaskAction({ action: 'video_ai_action', subAction: 'set_priority', rule: v })
+                        }
+                        options={[
+                          { value: 'no_subtitles_recent', label: 'No Subs · Newest' },
+                          { value: 'missing_target_recent', label: 'Missing Lang · Newest' },
+                          { value: 'recently_added', label: 'Recently Added' },
+                          { value: 'oldest_added', label: 'Oldest Added' },
+                          { value: 'smallest_size', label: 'Smallest Size' },
+                          { value: 'alphabetical', label: 'A–Z' },
+                        ]}
+                        className="w-48"
+                      />
+                    )}
+                    {subView !== 'logs' ? (
+                      <SearchBar
+                        value={subSearch}
+                        onChange={setSubSearch}
+                        placeholder="Filter"
+                        className="w-44 sm:w-52"
+                      />
+                    ) : (
+                      subHistory.length > 0 && (
+                        <IconButton
+                          size="sm"
+                          variant="ghost"
+                          icon={<Trash2 />}
+                          title="Clear subtitle processing logs"
+                          onClick={() =>
+                            void postTaskAction({ action: 'video_ai_action', subAction: 'clear_history' })
+                          }
+                        />
+                      )
+                    )}
+                  </div>
+                </div>
+
+                {/* Body: Queue | Generated | Logs */}
+                <div className="max-h-[420px] overflow-y-auto divide-y divide-white/[0.05]">
+                  {subView === 'queue' ? (
+                    filteredSubQueue.length === 0 ? (
+                      <EmptyState icon={<Subtitles />} title="Empty" className="border-0 bg-transparent py-10" />
+                    ) : (
+                      filteredSubQueue.slice(0, 60).map((item) => (
+                        <div
+                          key={item.id}
+                          className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <span className="w-7 text-sm font-mono tabular-nums text-[#657185] text-right shrink-0">
+                              #{item.priorityRank}
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-base font-medium text-white truncate">
+                                  {item.mediaTitle}
+                                </span>
+                                {item.year && <span className="text-sm text-[#7b879c] tabular-nums">{item.year}</span>}
+                                {item.status === 'processing' && <Badge dot tone="accent">Active</Badge>}
+                                {item.pinned && <Badge tone="info">Pinned</Badge>}
+                                {item.hasCheckpoint && (
+                                  <Badge tone="accent" title="Resumable checkpoint saved on disk">
+                                    Resume {item.checkpointPct}%
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-[#8794a8] tabular-nums">
+                                <span>{item.libraryName}</span>
+                                {item.sizeBytes > 0 && <span>· {formatBytes(item.sizeBytes)}</span>}
+                                {!item.hasAnySubtitles ? (
+                                  <Badge tone="warn">No Subs</Badge>
+                                ) : (
+                                  <Badge tone="neutral">
+                                    Has: {(item.detectedSubLanguages || []).slice(0, 4).map((l: string) => l.toUpperCase()).join(', ')}
+                                  </Badge>
+                                )}
+                                {Array.isArray(item.missingTargetLanguages) && item.missingTargetLanguages.length > 0 && (
+                                  <span className="text-[#5eead4]">
+                                    → {item.missingTargetLanguages.map((l: string) => l.toUpperCase()).join(', ')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <IconButton
+                              size="sm"
+                              variant="primary"
+                              icon={<Play />}
+                              title={`Generate FlashSubs now for ${item.mediaTitle}`}
+                              loading={Boolean(busyMap[`subRun_${item.id}`])}
+                              onClick={() =>
+                                void postTaskAction(
+                                  {
+                                    action: 'video_ai_action',
+                                    subAction: 'run_movie',
+                                    videoPath: item.videoPath,
+                                    mediaTitle: item.mediaTitle,
+                                    libraryId: item.libraryId,
+                                    libraryName: item.libraryName,
+                                    mediaType: item.mediaType,
+                                  },
+                                  `subRun_${item.id}`
+                                )
+                              }
+                            />
+                            <IconButton
+                              size="sm"
+                              variant="ghost"
+                              icon={<ArrowUpToLine />}
+                              title={`Prioritize ${item.mediaTitle} to #1`}
+                              loading={Boolean(busyMap[`subPin_${item.id}`])}
+                              onClick={() =>
+                                void postTaskAction(
+                                  { action: 'video_ai_action', subAction: 'pin_movie', videoPath: item.videoPath },
+                                  `subPin_${item.id}`
+                                )
+                              }
+                            />
+                            <IconButton
+                              size="sm"
+                              variant="ghost"
+                              icon={<X />}
+                              title={`Skip ${item.mediaTitle}`}
+                              loading={Boolean(busyMap[`subSkip_${item.id}`])}
+                              onClick={() =>
+                                void postTaskAction(
+                                  { action: 'video_ai_action', subAction: 'skip_movie', videoPath: item.videoPath },
+                                  `subSkip_${item.id}`
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))
+                    )
+                  ) : subView === 'generated' ? (
+                    filteredSubGenerated.length === 0 ? (
+                      <EmptyState icon={<Subtitles />} title="Empty" className="border-0 bg-transparent py-10" />
+                    ) : (
+                      filteredSubGenerated.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-white/[0.02]"
+                        >
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-base font-medium text-white truncate">{sub.media_title}</span>
+                              <Badge tone="ok">{sub.language_name || `${videoSubs?.brandLabel || 'FlashSubs'} - ${String(sub.language || '').toUpperCase()}`}</Badge>
+                              {sub.sub_size_bytes > 0 && (
+                                <span className="text-xs text-[#8794a8] tabular-nums">{formatBytes(sub.sub_size_bytes)}</span>
+                              )}
+                            </div>
+                            <div className="text-xs font-mono text-[#657185] truncate" title={sub.sub_path}>
+                              {sub.sub_path}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <IconButton
+                              size="sm"
+                              variant="ghost"
+                              icon={<Globe />}
+                              title={`Translate to all selected languages (${subTargetLangs.map((l) => l.toUpperCase()).join(', ')})`}
+                              loading={Boolean(busyMap[`subTr_${sub.id}`])}
+                              onClick={() =>
+                                void postTaskAction(
+                                  {
+                                    action: 'video_ai_action',
+                                    subAction: 'translate_subtitle',
+                                    subId: sub.id,
+                                    targetLangs: subTargetLangs,
+                                  },
+                                  `subTr_${sub.id}`
+                                )
+                              }
+                            />
+                            <IconButton
+                              size="sm"
+                              variant="danger"
+                              icon={<Trash2 />}
+                              title="Delete generated subtitle file"
+                              loading={Boolean(busyMap[`subDel_${sub.id}`])}
+                              onClick={() =>
+                                void postTaskAction(
+                                  {
+                                    action: 'video_ai_action',
+                                    subAction: 'delete_subtitle',
+                                    id: sub.id,
+                                    subPath: sub.sub_path,
+                                  },
+                                  `subDel_${sub.id}`
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))
+                    )
+                  ) : subHistory.length === 0 ? (
+                    <EmptyState icon={<Clock />} title="Empty" className="border-0 bg-transparent py-10" />
+                  ) : (
+                    subHistory.map((h) => (
+                      <div key={h.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={h.status === 'completed' ? 'ok' : 'danger'}>
+                              {String(h.language || 'en').toUpperCase()}
+                            </Badge>
+                            <span className="font-medium text-white truncate">{h.media_title}</span>
+                          </div>
+                          <div className="text-xs text-[#8794a8] truncate">{h.details}</div>
+                        </div>
+                        <span className="text-xs font-mono text-[#657185] shrink-0 tabular-nums">
+                          {h.duration_ms > 0 ? formatDurationHuman(Math.round(h.duration_ms / 1000)) : ''}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
               {/* Arr Batch Search Card */}
               <Card className="space-y-4">
                 <div className="flex items-center justify-between gap-2">

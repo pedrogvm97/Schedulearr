@@ -73,13 +73,15 @@ export interface CardProps {
   children: React.ReactNode;
   className?: string;
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  style?: React.CSSProperties;
 }
 
-export function Card({ children, className, padding = 'md' }: CardProps) {
+export function Card({ children, className, padding = 'md', style }: CardProps) {
   const pad =
     padding === 'none' ? '' : padding === 'sm' ? 'p-3.5' : padding === 'lg' ? 'p-5 sm:p-6' : 'p-4 sm:p-5';
   return (
     <div
+      style={style}
       className={cn(
         'rounded-xl bg-[#11141a] border border-white/[0.07]',
         pad,
@@ -142,18 +144,40 @@ export function Badge({
   );
 }
 
+export interface ProgressSegment {
+  id: string;
+  percent: number;
+  color: string;
+  title?: string;
+}
+
 export function ProgressBar({
   percent,
   tone = 'accent',
   height = 'md',
+  thresholdPercent,
+  thresholdTitle,
+  thresholdTone = 'danger',
+  segments,
   className,
 }: {
   percent: number;
   tone?: 'accent' | 'ok' | 'warn' | 'danger' | 'info';
   height?: 'sm' | 'md' | 'lg';
+  thresholdPercent?: number;
+  thresholdTitle?: string;
+  thresholdTone?: 'danger' | 'light' | 'warn';
+  segments?: ProgressSegment[];
   className?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
+  const hasThreshold =
+    typeof thresholdPercent === 'number' &&
+    Number.isFinite(thresholdPercent) &&
+    thresholdPercent > 0 &&
+    thresholdPercent < 100;
+  const clampedThreshold = hasThreshold ? Math.max(1, Math.min(99, thresholdPercent)) : null;
+
   const fill = {
     accent: 'bg-[#14b8a6]',
     ok: 'bg-[#14b8a6]',
@@ -162,9 +186,46 @@ export function ProgressBar({
     info: 'bg-[#14b8a6]',
   }[tone];
   const h = height === 'sm' ? 'h-1' : height === 'lg' ? 'h-2.5' : 'h-1.5';
+  const markerClass =
+    thresholdTone === 'light'
+      ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.55)] ring-1 ring-black/40'
+      : thresholdTone === 'warn'
+        ? 'bg-[#fbbf24] shadow-[0_0_8px_rgba(245,158,11,0.6)]'
+        : 'bg-[#fb7185] shadow-[0_0_8px_rgba(244,63,94,0.65)]';
+
+  const validSegments = Array.isArray(segments)
+    ? segments.filter((s) => Number.isFinite(s.percent) && s.percent > 0)
+    : [];
+
   return (
-    <div className={cn('w-full rounded-full bg-white/[0.08] overflow-hidden', h, className)}>
-      <div className={cn('h-full rounded-full transition-all duration-300', fill)} style={{ width: `${clamped}%` }} />
+    <div className={cn('relative w-full', h, className)}>
+      <div className="w-full h-full rounded-full bg-white/[0.08] overflow-hidden flex">
+        {validSegments.length > 0 ? (
+          validSegments.map((seg) => (
+            <div
+              key={seg.id}
+              title={seg.title}
+              className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full border-r border-[#090a0d]/40 last:border-r-0"
+              style={{
+                width: `${Math.max(0, Math.min(100, seg.percent))}%`,
+                backgroundColor: seg.color,
+              }}
+            />
+          ))
+        ) : (
+          <div className={cn('h-full rounded-full transition-all duration-300', fill)} style={{ width: `${clamped}%` }} />
+        )}
+      </div>
+      {clampedThreshold !== null && (
+        <div
+          title={thresholdTitle || `Limit: ${Math.round(clampedThreshold)}%`}
+          style={{ left: `${clampedThreshold}%` }}
+          className={cn(
+            'absolute -top-1 -bottom-1 w-[2.5px] -translate-x-1/2 rounded-full z-10',
+            markerClass
+          )}
+        />
+      )}
     </div>
   );
 }

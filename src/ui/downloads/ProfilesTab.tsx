@@ -506,10 +506,15 @@ export function ProfilesTab() {
                   type="button"
                   onClick={() => toggleFilterInstance(inst.id)}
                   title={`Filter by ${inst.name}`}
+                  style={
+                    active
+                      ? { backgroundColor: `${hex}22`, borderColor: `${hex}60` }
+                      : { borderColor: `${hex}24` }
+                  }
                   className={`inline-flex items-center gap-2 h-10 px-3.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#14b8a6]/18 border-[#14b8a6]/55 text-[#5eead4]'
-                      : 'bg-[#0d1016] border-white/[0.07] text-[#cbd4e1] hover:border-white/[0.15]'
+                      ? 'text-white'
+                      : 'bg-[#0d1016] text-[#cbd4e1] hover:border-white/[0.2]'
                   }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />
@@ -551,7 +556,16 @@ export function ProfilesTab() {
             const cutoffLabel = resolveCutoffLabel(profile);
 
             return (
-              <Card key={profKey} className="flex flex-col justify-between gap-4">
+              <Card
+                key={profKey}
+                className="flex flex-col justify-between gap-4"
+                style={{
+                  borderColor: `${hex}28`,
+                  borderLeftWidth: 3.5,
+                  borderLeftColor: hex,
+                  backgroundImage: `linear-gradient(90deg, ${hex}12 0%, transparent 45%)`,
+                }}
+              >
                 <div className="space-y-3">
                   {/* Header */}
                   <div className="flex items-start justify-between gap-2">

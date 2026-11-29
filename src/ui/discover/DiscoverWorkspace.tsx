@@ -173,6 +173,14 @@ export function DiscoverWorkspace() {
     if (searchParams.get('manage') === 'libraries' || rawTab === 'libraries') setLibrariesOpen(true);
   }, [searchParams]);
 
+  const instanceColorById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const inst of instances) {
+      map.set(inst.id, inst.colorHex || twColorToHex(inst.color));
+    }
+    return map;
+  }, [instances]);
+
   // Initial settings & instances
   useEffect(() => {
     Promise.all([
@@ -713,6 +721,7 @@ export function DiscoverWorkspace() {
                       <div className="flex flex-wrap gap-1.5">
                         {matchingInstances.map((inst) => {
                           const active = selectedInstanceIds.includes(inst.id);
+                          const hex = inst.colorHex || twColorToHex(inst.color);
                           return (
                             <button
                               key={inst.id}
@@ -725,13 +734,18 @@ export function DiscoverWorkspace() {
                                   return [...prev, inst.id];
                                 });
                               }}
-                              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                                active ? 'bg-white/[0.1] text-white' : 'bg-white/[0.02] text-[#7b879c] hover:text-white'
+                              style={
+                                active
+                                  ? { backgroundColor: `${hex}22`, borderColor: `${hex}55` }
+                                  : { borderColor: `${hex}22` }
+                              }
+                              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                                active ? 'text-white' : 'bg-white/[0.02] text-[#7b879c] hover:text-white'
                               }`}
                             >
                               <span
                                 className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: twColorToHex(inst.color) }}
+                                style={{ backgroundColor: hex }}
                               />
                               <span>{inst.name}</span>
                             </button>
@@ -898,10 +912,24 @@ export function DiscoverWorkspace() {
                 const poster = item.remotePoster || item.poster || item.posterUrl || item.images?.[0]?.remoteUrl || '';
                 const year = item.year || String(item.release_date || item.first_air_date || '').slice(0, 4);
                 const size = item.sizeOnDisk || item.statistics?.sizeOnDisk || 0;
+                const hex =
+                  item._inLibrary && (item.instanceId || item.instanceColor)
+                    ? instanceColorById.get(item.instanceId) || (item.instanceColor ? twColorToHex(item.instanceColor) : null)
+                    : null;
                 return (
                   <div
                     key={`${item.id || item.tmdbId || item.tvdbId || idx}-${item.instanceId || 'cat'}`}
-                    className="group rounded-xl bg-[#11141a] border border-white/[0.06] hover:border-white/[0.15] overflow-hidden flex flex-col transition-colors"
+                    style={
+                      hex
+                        ? {
+                            borderColor: `${hex}26`,
+                            borderBottomWidth: 2,
+                            borderBottomColor: `${hex}99`,
+                            backgroundImage: `linear-gradient(180deg, transparent 74%, ${hex}10 100%)`,
+                          }
+                        : undefined
+                    }
+                    className="group rounded-xl bg-[#11141a] border border-white/[0.06] hover:border-white/[0.18] overflow-hidden flex flex-col transition-colors"
                   >
                     <button
                       type="button"
@@ -924,7 +952,14 @@ export function DiscoverWorkspace() {
                         >
                           {title}
                         </button>
-                        <div className="flex items-center gap-2 text-sm text-[#7b879c] mt-0.5 tabular-nums">
+                        <div className="flex items-center gap-1.5 text-sm text-[#7b879c] mt-0.5 tabular-nums truncate">
+                          {hex && (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: hex }}
+                              title={item.instanceName || ''}
+                            />
+                          )}
                           {year && <span>{year}</span>}
                           {size > 0 && <span>· {formatBytes(size)}</span>}
                         </div>
@@ -965,9 +1000,22 @@ export function DiscoverWorkspace() {
                 const poster = item.remotePoster || item.poster || item.posterUrl || item.images?.[0]?.remoteUrl || '';
                 const year = item.year || String(item.release_date || item.first_air_date || '').slice(0, 4);
                 const size = item.sizeOnDisk || item.statistics?.sizeOnDisk || 0;
+                const hex =
+                  item._inLibrary && (item.instanceId || item.instanceColor)
+                    ? instanceColorById.get(item.instanceId) || (item.instanceColor ? twColorToHex(item.instanceColor) : null)
+                    : null;
                 return (
                   <div
                     key={`${item.id || item.tmdbId || idx}-${item.instanceId || 'cat'}`}
+                    style={
+                      hex
+                        ? {
+                            borderLeftWidth: 3,
+                            borderLeftColor: `${hex}cc`,
+                            backgroundImage: `linear-gradient(90deg, ${hex}0c 0%, transparent 32%)`,
+                          }
+                        : undefined
+                    }
                     className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.02] transition-colors"
                   >
                     <button
@@ -986,7 +1034,22 @@ export function DiscoverWorkspace() {
                         <div className="flex flex-wrap items-center gap-2 text-sm text-[#7b879c] mt-0.5 tabular-nums">
                           {year && <span>{year}</span>}
                           {size > 0 && <span>· {formatBytes(size)}</span>}
-                          {item.instanceName && <span>· {item.instanceName}</span>}
+                          {item.instanceName && (
+                            <span
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium text-[#d8e0ec]"
+                              style={
+                                hex
+                                  ? {
+                                      backgroundColor: `${hex}18`,
+                                      border: `1px solid ${hex}36`,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {hex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />}
+                              {item.instanceName}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </button>

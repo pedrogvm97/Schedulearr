@@ -34,6 +34,7 @@ import {
   User,
   MapPin,
   Square,
+  Shuffle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BookVisualPortfolio } from '@/lib/audiobookStudioShared';
@@ -1925,6 +1926,17 @@ export function AudiobooksStudio({
                     void postStudio({ action: 'save_config', config: { aiFeaturesEnabled: v } })
                   }
                   title="Master switch for Audiobook Studio AI features"
+                />
+                <span className="h-5 w-px bg-white/[0.08] mx-1" />
+                <Shuffle className="w-5 h-5 text-[#14b8a6]" />
+                <span className="text-base font-medium text-white">Auto-Random</span>
+                <Switch
+                  checked={Boolean(studioConfig?.autoQueueRandomBooks)}
+                  disabled={!masterAiEnabled}
+                  onChange={(v) =>
+                    void postStudio({ action: 'save_config', config: { autoQueueRandomBooks: v } })
+                  }
+                  title="Automatically add a random incomplete book to the queue whenever the current item finishes"
                 />
               </div>
 

@@ -41,6 +41,7 @@ import { ProfilesTab } from './ProfilesTab';
 import { IndexersTab } from './IndexersTab';
 import { PlexUsersTab } from './PlexUsersTab';
 import { formatBytes, formatSpeed, proxyImageUrl } from '@/ui/utils/format';
+import { twColorToHex } from '@/lib/instanceColor';
 
 type DownloadsTab = 'downloads' | 'local' | 'devices' | 'profiles' | 'indexers' | 'users';
 type MediaFilter = 'all' | 'torrents' | 'music' | 'devices';
@@ -432,8 +433,21 @@ export function DownloadsWorkspace() {
                 sortedTorrents.map((t) => {
                   const pct = Math.round((t.progress || 0) * 100);
                   const isPaused = String(t.state || '').toLowerCase().includes('paused') || String(t.state || '').toLowerCase().includes('stopped');
+                  const hex = t.instanceColor ? twColorToHex(t.instanceColor) : null;
                   return (
-                    <div key={`${t.instanceId}-${t.hash}`} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center py-3.5 px-2 hover:bg-white/[0.02] transition-colors">
+                    <div
+                      key={`${t.instanceId}-${t.hash}`}
+                      style={
+                        hex
+                          ? {
+                              borderLeftWidth: 3,
+                              borderLeftColor: `${hex}cc`,
+                              backgroundImage: `linear-gradient(90deg, ${hex}0c 0%, transparent 32%)`,
+                            }
+                          : undefined
+                      }
+                      className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center py-3.5 px-3 hover:bg-white/[0.02] transition-colors"
+                    >
                       <button
                         type="button"
                         onClick={() => void handleOpenTorrentInfo(t)}
@@ -447,8 +461,9 @@ export function DownloadsWorkspace() {
                         />
                         <div className="min-w-0">
                           <div className="text-base font-medium text-white truncate">{t.canonicalTitle || t.name}</div>
-                          <div className="text-sm text-[#7b879c] truncate">
-                            {[t.instanceName, t.indexer].filter(Boolean).join(' · ')}
+                          <div className="flex items-center gap-1.5 text-sm text-[#7b879c] truncate">
+                            {hex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />}
+                            <span className="truncate">{[t.instanceName, t.indexer].filter(Boolean).join(' · ')}</span>
                           </div>
                         </div>
                       </button>

@@ -60,6 +60,7 @@ import {
   RotateCw,
   ArrowLeft,
   Wrench,
+  Mic,
 } from 'lucide-react';
 import {
   IconButton,
@@ -257,6 +258,28 @@ function parseLrcToLines(raw: any): Array<{ timeSec: number; text: string }> {
   return out;
 }
 
+function formatBookSynopsis(raw?: string | null): string {
+  if (!raw) return '';
+  let text = String(raw)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    // Fix smashed scraped sentences like "AmericaPRAISE", "Problem!Over", "PostThe", "Liu.Half"
+    .replace(/([a-z])([A-Z]{2,}\b)/g, '$1.\n\n$2')
+    .replace(/([a-z])([A-Z][a-z])/g, '$1. $2')
+    .replace(/([.!?])([A-Z"“])/g, '$1 $2')
+    .replace(/\s+\n/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+
+  // If publisher pasted a press-quotes block right before the real plot ("...Post. The New York Times..."),
+  // separate the press quotes into their own paragraph for readability.
+  text = text.replace(/\b(PRAISE FOR [^:]+:)/g, '\n\n$1\n');
+  return text.replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function sortMediaList(list: any[], sortBy: SortKey, dir: 'asc' | 'desc'): any[] {
   const factor = dir === 'asc' ? 1 : -1;
   return [...list].sort((a, b) => {
@@ -441,6 +464,8 @@ export function TheaterWorkspace() {
   const [bookModalTab, setBookModalTab] = useState<'book' | 'ai'>('book');
   const [bookAiSubTab, setBookAiSubTab] = useState<'text' | 'scenes' | 'art' | 'voice'>('text');
   const [bookEnrichment, setBookEnrichment] = useState<any>(null);
+  const [bookSynopsisExpanded, setBookSynopsisExpanded] = useState(false);
+  const [bookChapterSearch, setBookChapterSearch] = useState('');
   const [editingBookMeta, setEditingBookMeta] = useState(false);
   const [bookMetaDraft, setBookMetaDraft] = useState({
     title: '',
@@ -1854,6 +1879,8 @@ export function TheaterWorkspace() {
 
   // Sync voiceDraft & metadata draft when opening a book
   useEffect(() => {
+    setBookSynopsisExpanded(false);
+    setBookChapterSearch('');
     if (!selectedBook) {
       setBookEnrichment(null);
       setEditingBookMeta(false);
@@ -4706,66 +4733,176 @@ export function TheaterWorkspace() {
           )
         }
       >
-        {selectedBook && bookModalTab === 'book' && (
-          <div className="space-y-6">
-            {/* Hero Row: Cover, Meta, Radar */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-              <div className="md:col-span-4 space-y-3">
-                <MediaThumb
-                  src={selectedBook.coverUrl}
-                  alt={selectedBook.title}
-                  fallback={<BookOpen />}
-                  className="w-full aspect-[3/4] rounded-2xl border border-white/[0.1]"
-                />
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <IconButton
-                    icon={<Play />}
-                    title="Play audiobook"
-                    variant="primary"
-                    onClick={() => handlePlayBook(selectedBook, 0)}
+        {selectedBook && bookModalTab === 'book' && (() => {
+          const totalDurSec = selectedBook.chapters.reduce(
+            (acc: number, ch: any) => acc + (ch.durationMs ? ch.durationMs / 1000 : Number(ch.durationSec || 0)),
+            0
+          );
+          let readyTextCount = 0;
+          let readyScenesCount = 0;
+          let readyArtCount = 0;
+          selectedBook.chapters.forEach((ch: any, idx: number) => {
+            const sm = resolveChapterStudioMeta(selectedBook, ch, idx);
+            if (sm?.synced_lyrics) readyTextCount++;
+            const imgs = Array.isArray(sm?.images) ? sm.images : [];
+            if (imgs.length > 0) readyScenesCount += imgs.length;
+            readyArtCount += imgs.filter((i: any) => i.url && !String(i.url).endsWith('.svg')).length;
+          });
+          const rawSynopsis = selectedBook.studioMeta?.summary || bookEnrichment?.description || '';
+          const cleanSynopsis = formatBookSynopsis(rawSynopsis);
+          const showNarrator =
+            Boolean(selectedBook.narrator) &&
+            selectedBook.narrator!.trim().toLowerCase() !== selectedBook.author.trim().toLowerCase();
+          const bookGrade = ratingsMap[`book:${selectedBook.bookKey}`];
+          const isBookQueued = Boolean(selectedBook.studioMeta?.queue_enabled);
+          const chQuery = bookChapterSearch.trim().toLowerCase();
+          const visibleBookChapters = selectedBook.chapters
+            .map((ch: any, idx: number) => ({ ch, idx }))
+            .filter(({ ch, idx }) => {
+              if (!chQuery) return true;
+              const name = String(ch.title || ch.name || `Chapter ${idx + 1}`).toLowerCase();
+              return name.includes(chQuery) || String(idx + 1).includes(chQuery);
+            });
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Cover + Primary Play + Utility Strip + Grade Card */}
+              <div className="lg:col-span-4 space-y-4">
+                <div className="relative rounded-2xl overflow-hidden border border-white/[0.08] bg-[#0d1016] shadow-2xl max-w-[300px] mx-auto lg:max-w-none">
+                  <MediaThumb
+                    src={selectedBook.coverUrl}
+                    alt={selectedBook.title}
+                    fallback={<BookOpen />}
+                    className="w-full aspect-[2/3]"
                   />
-                  <IconButton
-                    icon={<Sparkles />}
-                    title="Generate AI cover art"
-                    loading={bookActionBusy === 'cover'}
-                    onClick={() =>
-                      void handleStudioAction(
-                        'cover',
-                        {
-                          action: 'generate_book_cover',
-                          bookKey: selectedBook.bookKey,
-                          activateImmediately: true,
-                        },
-                        'AI cover generated'
-                      )
-                    }
-                  />
-                  <IconButton
-                    icon={<Pencil />}
-                    title="Edit metadata"
-                    active={editingBookMeta}
-                    onClick={() => setEditingBookMeta((e) => !e)}
-                  />
-                  <IconButton
-                    icon={<Bookmark className={selectedBook.onBedside ? 'fill-current text-[#14b8a6]' : ''} />}
-                    title="Toggle Bedside"
-                    onClick={() =>
-                      void handleBookReadingState(selectedBook, { onBedsideTable: !selectedBook.onBedside })
-                    }
-                  />
-                  <IconButton
-                    icon={<CheckCircle2 className={selectedBook.isFinished ? 'text-[#22c55e]' : ''} />}
-                    title="Toggle Finished"
-                    onClick={() =>
-                      void handleBookReadingState(selectedBook, {
-                        readingStatus: selectedBook.isFinished ? 'unstarted' : 'finished',
-                      })
-                    }
-                  />
+                  {selectedBook.progressPercent > 0 && (
+                    <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60">
+                      <div
+                        className="h-full bg-[#14b8a6]"
+                        style={{ width: `${Math.min(100, selectedBook.progressPercent)}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
+
+                {/* Primary Action + Even 5-Icon Utility Bar */}
+                <div className="space-y-2 max-w-[300px] mx-auto lg:max-w-none">
+                  <button
+                    type="button"
+                    onClick={() => handlePlayBook(selectedBook, 0)}
+                    title={selectedBook.progressPercent > 0 ? 'Resume audiobook' : 'Play audiobook'}
+                    className="w-full h-11 rounded-xl bg-[#14b8a6] hover:bg-[#2dd4bf] text-[#061211] font-semibold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    <span>{selectedBook.progressPercent > 0 ? `Resume · ${selectedBook.progressPercent}%` : 'Play'}</span>
+                  </button>
+
+                  <div className="grid grid-cols-5 gap-1.5">
+                    <IconButton
+                      icon={<Layers className={isBookQueued ? 'text-[#14b8a6]' : ''} />}
+                      title={isBookQueued ? 'Remove from AI processing queue' : 'Add book to AI processing queue'}
+                      size="sm"
+                      variant={isBookQueued ? 'active' : 'default'}
+                      className="!min-w-0 !px-0 w-full"
+                      loading={bookActionBusy === 'queue-toggle'}
+                      onClick={() =>
+                        void handleStudioAction(
+                          'queue-toggle',
+                          {
+                            action: 'update_book_settings',
+                            bookKey: selectedBook.bookKey,
+                            title: selectedBook.title,
+                            author: selectedBook.author,
+                            thumb: selectedBook.coverUrl,
+                            queueEnabled: !isBookQueued,
+                          },
+                          isBookQueued ? 'Removed from queue' : 'Added to AI queue'
+                        )
+                      }
+                    />
+                    <IconButton
+                      icon={<Sparkles />}
+                      title="Generate AI cover art"
+                      size="sm"
+                      variant="default"
+                      className="!min-w-0 !px-0 w-full"
+                      loading={bookActionBusy === 'cover'}
+                      onClick={() =>
+                        void handleStudioAction(
+                          'cover',
+                          {
+                            action: 'generate_book_cover',
+                            bookKey: selectedBook.bookKey,
+                            activateImmediately: true,
+                          },
+                          'AI cover generated'
+                        )
+                      }
+                    />
+                    <IconButton
+                      icon={<Pencil />}
+                      title="Edit metadata"
+                      size="sm"
+                      variant={editingBookMeta ? 'active' : 'default'}
+                      className="!min-w-0 !px-0 w-full"
+                      onClick={() => setEditingBookMeta((e) => !e)}
+                    />
+                    <IconButton
+                      icon={<Bookmark className={selectedBook.onBedside ? 'fill-current text-[#14b8a6]' : ''} />}
+                      title={selectedBook.onBedside ? 'Remove from Bedside' : 'Add to Bedside'}
+                      size="sm"
+                      variant={selectedBook.onBedside ? 'active' : 'default'}
+                      className="!min-w-0 !px-0 w-full"
+                      onClick={() =>
+                        void handleBookReadingState(selectedBook, { onBedsideTable: !selectedBook.onBedside })
+                      }
+                    />
+                    <IconButton
+                      icon={<CheckCircle2 className={selectedBook.isFinished ? 'text-[#22c55e]' : ''} />}
+                      title={selectedBook.isFinished ? 'Mark unread' : 'Mark finished'}
+                      size="sm"
+                      variant={selectedBook.isFinished ? 'active' : 'default'}
+                      className="!min-w-0 !px-0 w-full"
+                      onClick={() =>
+                        void handleBookReadingState(selectedBook, {
+                          readingStatus: selectedBook.isFinished ? 'unstarted' : 'finished',
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Compact Grade Card tucked cleanly under Cover */}
+                <button
+                  type="button"
+                  title="Grade this book"
+                  onClick={() =>
+                    setGradingTarget({
+                      itemKey: `book:${selectedBook.bookKey}`,
+                      title: selectedBook.title,
+                      subtitle: selectedBook.author,
+                      posterUrl: selectedBook.coverUrl,
+                      mediaType: 'book',
+                    })
+                  }
+                  className="w-full max-w-[300px] mx-auto lg:max-w-none p-3.5 rounded-2xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6]/60 transition-colors cursor-pointer flex flex-col items-center gap-2"
+                >
+                  <div className="w-full flex items-center justify-between text-sm">
+                    <span className="font-medium text-[#9aa6b8]">Grade</span>
+                    <Badge tone={bookGrade?.overallScore !== undefined ? 'accent' : 'neutral'}>
+                      {bookGrade?.overallScore !== undefined ? `${bookGrade.overallScore} / 10` : 'Rate'}
+                    </Badge>
+                  </div>
+                  <HexagonRadarPlot
+                    categories={GRADE_CATEGORIES.book}
+                    scores={bookGrade?.categories || {}}
+                    size={162}
+                  />
+                </button>
               </div>
 
-              <div className="md:col-span-8 space-y-4">
+              {/* Right Column: Editorial Meta + AI Readiness + Collapsible Synopsis + Chapters */}
+              <div className="lg:col-span-8 space-y-5 min-w-0">
                 {editingBookMeta ? (
                   <div className="p-4 rounded-2xl bg-[#0d1016] border border-white/[0.1] space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4799,7 +4936,7 @@ export function TheaterWorkspace() {
                       />
                     </div>
                     <textarea
-                      rows={3}
+                      rows={4}
                       value={bookMetaDraft.synopsis}
                       onChange={(e) => setBookMetaDraft((p) => ({ ...p, synopsis: e.target.value }))}
                       placeholder="Synopsis"
@@ -4828,50 +4965,112 @@ export function TheaterWorkspace() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col sm:flex-row gap-4 items-start justify-between">
-                    <div className="space-y-3 flex-1 min-w-0">
+                  <div className="space-y-4">
+                    {/* Author & Metadata Pills */}
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => setAuthorDialogName(selectedBook.author)}
+                        className="text-xl font-semibold text-[#5eead4] hover:underline cursor-pointer text-left"
+                      >
+                        {selectedBook.author}
+                      </button>
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setAuthorDialogName(selectedBook.author)}
-                          className="text-lg font-semibold text-[#5eead4] hover:underline cursor-pointer"
-                        >
-                          {selectedBook.author}
-                        </button>
                         {selectedBook.releaseYear && (
                           <Badge tone="neutral">{selectedBook.releaseYear}</Badge>
                         )}
-                        <Badge tone="neutral">{selectedBook.genre}</Badge>
-                        {selectedBook.narrator && (
-                          <Badge tone="neutral">{selectedBook.narrator}</Badge>
+                        {selectedBook.genre && <Badge tone="neutral">{selectedBook.genre}</Badge>}
+                        {showNarrator && (
+                          <Badge tone="neutral" title="Narrator">
+                            <span className="inline-flex items-center gap-1">
+                              <Mic className="w-3.5 h-3.5" />
+                              {selectedBook.narrator}
+                            </span>
+                          </Badge>
                         )}
+                        <Badge tone="neutral">{selectedBook.chapters.length} ch</Badge>
+                        {totalDurSec > 0 && (
+                          <Badge tone="neutral">{formatDurationHuman(totalDurSec)}</Badge>
+                        )}
+                        {isBookQueued && <Badge dot tone="accent">Queued</Badge>}
                       </div>
-                      <p className="text-base text-[#cbd4e1] leading-relaxed">
-                        {selectedBook.studioMeta?.summary || bookEnrichment?.description || '—'}
-                      </p>
                     </div>
 
-                    {/* Hexagon Radar Plot -> Grade Modal */}
-                    <button
-                      type="button"
-                      title="Open grading dialog"
-                      onClick={() =>
-                        setGradingTarget({
-                          itemKey: `book:${selectedBook.bookKey}`,
-                          title: selectedBook.title,
-                          subtitle: selectedBook.author,
-                          posterUrl: selectedBook.coverUrl,
-                          mediaType: 'book',
-                        })
-                      }
-                      className="p-2 rounded-2xl bg-[#0d1016] border border-white/[0.07] hover:border-[#14b8a6] cursor-pointer shrink-0 self-center"
-                    >
-                      <HexagonRadarPlot
-                        categories={GRADE_CATEGORIES.book}
-                        scores={ratingsMap[`book:${selectedBook.bookKey}`]?.categories || {}}
-                        size={170}
-                      />
-                    </button>
+                    {/* AI Readiness Strip (Flat Hairline-Divided Bar) */}
+                    <div className="grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookModalTab('ai');
+                          setBookAiSubTab('text');
+                        }}
+                        className="px-3.5 py-2.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                      >
+                        <div className="text-xs text-[#7b879c]">Text</div>
+                        <div className="text-base font-semibold tabular-nums text-white mt-0.5">
+                          {readyTextCount}/{selectedBook.chapters.length}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookModalTab('ai');
+                          setBookAiSubTab('scenes');
+                        }}
+                        className="px-3.5 py-2.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                      >
+                        <div className="text-xs text-[#7b879c]">Scenes</div>
+                        <div className="text-base font-semibold tabular-nums text-white mt-0.5">
+                          {readyScenesCount}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookModalTab('ai');
+                          setBookAiSubTab('art');
+                        }}
+                        className="px-3.5 py-2.5 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                      >
+                        <div className="text-xs text-[#7b879c]">Art</div>
+                        <div className="text-base font-semibold tabular-nums text-[#5eead4] mt-0.5">
+                          {readyArtCount}
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* Collapsible Clean Synopsis */}
+                    {cleanSynopsis && (
+                      <div className="p-4 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
+                        <p
+                          className={cn(
+                            'text-base text-[#cbd4e1] leading-relaxed whitespace-pre-line',
+                            !bookSynopsisExpanded && 'line-clamp-4'
+                          )}
+                        >
+                          {cleanSynopsis}
+                        </p>
+                        {cleanSynopsis.length > 260 && (
+                          <button
+                            type="button"
+                            onClick={() => setBookSynopsisExpanded((e) => !e)}
+                            className="inline-flex items-center gap-1 text-sm font-medium text-[#5eead4] hover:text-white cursor-pointer"
+                          >
+                            {bookSynopsisExpanded ? (
+                              <>
+                                <ChevronUp className="w-4 h-4" />
+                                <span>Less</span>
+                              </>
+                            ) : (
+                              <>
+                                <ChevronDown className="w-4 h-4" />
+                                <span>More</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -4879,7 +5078,7 @@ export function TheaterWorkspace() {
                 {Array.isArray(bookEnrichment?.availableCovers) &&
                   bookEnrichment.availableCovers.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-sm font-semibold text-[#aeb8c9]">Covers</span>
+                      <span className="text-sm font-semibold text-[#9aa6b8]">Covers</span>
                       <div className="flex items-center gap-2 overflow-x-auto pb-1">
                         {bookEnrichment.availableCovers.map((cov: any) => (
                           <button
@@ -4898,7 +5097,7 @@ export function TheaterWorkspace() {
                                 'Cover updated'
                               )
                             }
-                            className="w-16 h-22 rounded-lg overflow-hidden border border-white/[0.1] hover:border-[#14b8a6] shrink-0 cursor-pointer"
+                            className="w-14 h-20 rounded-lg overflow-hidden border border-white/[0.1] hover:border-[#14b8a6] shrink-0 cursor-pointer"
                           >
                             <MediaThumb
                               src={proxyImageUrl(cov.url)}
@@ -4911,84 +5110,101 @@ export function TheaterWorkspace() {
                       </div>
                     </div>
                   )}
-              </div>
-            </div>
 
-            {/* Chapters List */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-base font-semibold text-white">Chapters</span>
-                <Badge tone="neutral">{selectedBook.chapters.length}</Badge>
-              </div>
-              {selectedBook.chapters.map((ch, idx) => {
-                const sm = resolveChapterStudioMeta(selectedBook, ch, idx);
-                const hasTranscript = Boolean(sm?.synced_lyrics);
-                const artCount = (sm?.images || []).filter((i: any) => i.url && !String(i.url).endsWith('.svg')).length;
-                return (
-                  <div
-                    key={ch.id || idx}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
-                  >
-                    <div
-                      onClick={() => handlePlayBook(selectedBook, idx)}
-                      className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
-                    >
-                      <Badge tone="neutral">{idx + 1}</Badge>
-                      <div className="min-w-0">
-                        <div className="text-base font-semibold text-white truncate">
-                          {ch.title || ch.name}
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-[#7f8ba0] mt-0.5">
-                          {ch.durationMs && <span>{formatDurationHuman(ch.durationMs / 1000)}</span>}
-                          {hasTranscript && <Badge tone="ok">Text</Badge>}
-                          {artCount > 0 && <Badge tone="accent">{artCount} Art</Badge>}
-                        </div>
-                      </div>
+                {/* Chapters List (immediately visible without scrolling past a wall of text) */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-semibold text-white">Chapters</span>
+                      <Badge tone="neutral">{selectedBook.chapters.length}</Badge>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <IconButton
-                        icon={<FileText />}
-                        title="Transcript"
-                        size="sm"
-                        variant={hasTranscript ? 'active' : 'ghost'}
-                        onClick={() =>
-                          setTranscriptModalBook({ book: selectedBook, chapterIdx: idx })
-                        }
+                    {selectedBook.chapters.length > 12 && (
+                      <SearchBar
+                        value={bookChapterSearch}
+                        onChange={setBookChapterSearch}
+                        placeholder="Filter"
+                        className="w-48"
                       />
-                      <IconButton
-                        icon={<ImageIcon />}
-                        title="Scene curator"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setBookModalTab('ai');
-                          setBookAiSubTab('scenes');
-                        }}
-                      />
-                      <IconButton
-                        icon={<Volume2 />}
-                        title="Voice studio"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setBookModalTab('ai');
-                          setBookAiSubTab('voice');
-                        }}
-                      />
-                      <IconButton
-                        icon={<Play />}
-                        title={`Play chapter ${idx + 1}`}
-                        size="sm"
-                        variant="primary"
-                        onClick={() => handlePlayBook(selectedBook, idx)}
-                      />
-                    </div>
+                    )}
                   </div>
-                );
-              })}
+
+                  <div className="rounded-xl bg-[#0d1016] border border-white/[0.07] divide-y divide-white/[0.05] max-h-[420px] overflow-y-auto">
+                    {visibleBookChapters.map(({ ch, idx }) => {
+                      const sm = resolveChapterStudioMeta(selectedBook, ch, idx);
+                      const hasTranscript = Boolean(sm?.synced_lyrics);
+                      const artCount = (sm?.images || []).filter(
+                        (i: any) => i.url && !String(i.url).endsWith('.svg')
+                      ).length;
+                      return (
+                        <div
+                          key={ch.id || idx}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-white/[0.02] transition-colors"
+                        >
+                          <div
+                            onClick={() => handlePlayBook(selectedBook, idx)}
+                            className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
+                          >
+                            <span className="w-7 text-sm font-mono tabular-nums text-[#657185] text-right shrink-0">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-base font-medium text-white truncate">
+                                {ch.title || ch.name}
+                              </div>
+                              <div className="flex items-center gap-2 text-xs text-[#7f8ba0] mt-0.5 tabular-nums">
+                                {ch.durationMs && <span>{formatDurationHuman(ch.durationMs / 1000)}</span>}
+                                {hasTranscript && <Badge tone="ok">Text</Badge>}
+                                {artCount > 0 && <Badge tone="accent">{artCount} Art</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <IconButton
+                              icon={<FileText />}
+                              title="Transcript"
+                              size="sm"
+                              variant={hasTranscript ? 'active' : 'ghost'}
+                              onClick={() =>
+                                setTranscriptModalBook({ book: selectedBook, chapterIdx: idx })
+                              }
+                            />
+                            <IconButton
+                              icon={<ImageIcon />}
+                              title="Scene curator"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setBookModalTab('ai');
+                                setBookAiSubTab('scenes');
+                              }}
+                            />
+                            <IconButton
+                              icon={<Volume2 />}
+                              title="Voice studio"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setBookModalTab('ai');
+                                setBookAiSubTab('voice');
+                              }}
+                            />
+                            <IconButton
+                              icon={<Play />}
+                              title={`Play chapter ${idx + 1}`}
+                              size="sm"
+                              variant="primary"
+                              onClick={() => handlePlayBook(selectedBook, idx)}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Audiobook Detail: AI Tab (Text / Scenes / Art / Voice) */}
         {selectedBook && bookModalTab === 'ai' && (

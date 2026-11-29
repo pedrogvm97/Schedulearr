@@ -29,6 +29,7 @@ import {
   ConfirmDialog,
 } from '@/ui/primitives';
 import { formatBytes } from '@/ui/utils/format';
+import { twColorToHex } from '@/lib/instanceColor';
 
 export type CleanerSubTab = 'media' | 'torrents' | 'nvme' | 'audiobooks' | 'database' | 'vdisk';
 
@@ -323,6 +324,55 @@ export function CleanersTab({
     [instances]
   );
 
+  const instanceColorById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const inst of instances) {
+      map.set(inst.id, inst.colorHex || twColorToHex(inst.color));
+    }
+    map.set('iptv_recordings', '#f43f5e');
+    map.set('iptv-dvr', '#f43f5e');
+    return map;
+  }, [instances]);
+
+  const diskSegments = useMemo(() => {
+    if (!diskInfo) return [];
+    const total = Number(diskInfo.totalBytes || diskInfo.total || 0);
+    const used = Number(diskInfo.usedBytes || diskInfo.used || 0);
+    if (total <= 0) return [];
+    const byInst: any[] = Array.isArray(diskInfo.byInstance) ? diskInfo.byInstance : [];
+    const segs = byInst
+      .filter((b) => Number(b.mediaBytes || 0) > 0)
+      .map((b) => {
+        const bytes = Number(b.mediaBytes || 0);
+        const pct = Math.max(0, (bytes / total) * 100);
+        const color = b.colorHex || twColorToHex(b.color);
+        return {
+          id: String(b.id || b.name),
+          name: String(b.name || b.id),
+          bytes,
+          percent: pct,
+          color,
+          title: `${b.name}: ${formatBytes(bytes)} (${pct.toFixed(1)}%)`,
+        };
+      })
+      .sort((a, b) => b.bytes - a.bytes);
+
+    const accounted = segs.reduce((s, x) => s + x.bytes, 0);
+    const otherBytes = Math.max(0, used - accounted);
+    if (segs.length > 0 && otherBytes > total * 0.005) {
+      const pct = (otherBytes / total) * 100;
+      segs.push({
+        id: '__other__',
+        name: 'Other',
+        bytes: otherBytes,
+        percent: pct,
+        color: '#475569',
+        title: `Other: ${formatBytes(otherBytes)} (${pct.toFixed(1)}%)`,
+      });
+    }
+    return segs;
+  }, [diskInfo]);
+
   const nvmeCategories: any[] = nvmeData?.categories || [];
 
   return (
@@ -363,12 +413,34 @@ export function CleanersTab({
             </div>
 
             {diskInfo && (
-              <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-2">
-                <div className="flex justify-between text-sm tabular-nums">
+              <div className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm tabular-nums">
                   <span className="text-[#aeb8c9]">{formatBytes(diskInfo.usedBytes || diskInfo.used)} / {formatBytes(diskInfo.totalBytes || diskInfo.total)}</span>
-                  <span className="font-semibold text-white">{Math.round(diskInfo.usedPercent || diskInfo.percent || 0)}%</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[#7f8ba0]">Limit <span className="text-[#cbd4e1] font-medium">{mediaTriggerPct}%</span></span>
+                    <span className="font-semibold text-white">{Math.round(diskInfo.usedPercent || diskInfo.percent || 0)}%</span>
+                  </div>
                 </div>
-                <ProgressBar percent={diskInfo.usedPercent || diskInfo.percent || 0} tone={(diskInfo.usedPercent || 0) >= mediaTriggerPct ? 'danger' : 'accent'} />
+                <ProgressBar
+                  percent={diskInfo.usedPercent || diskInfo.percent || 0}
+                  segments={diskSegments.length > 0 ? diskSegments : undefined}
+                  tone={(diskInfo.usedPercent || 0) >= mediaTriggerPct ? 'danger' : 'accent'}
+                  thresholdPercent={mediaTriggerPct}
+                  thresholdTone={diskSegments.length > 0 ? 'light' : 'danger'}
+                  thresholdTitle={`Limit: ${mediaTriggerPct}%`}
+                  height="lg"
+                />
+                {diskSegments.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs tabular-nums">
+                    {diskSegments.map((seg) => (
+                      <div key={seg.id} className="inline-flex items-center gap-1.5" title={seg.title}>
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
+                        <span className="text-[#cbd4e1] font-medium">{seg.name}</span>
+                        <span className="text-[#7f8ba0]">{formatBytes(seg.bytes)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -457,18 +529,27 @@ export function CleanersTab({
                 <div className="flex flex-wrap gap-1.5">
                   {mediaArrInstances.map((inst) => {
                     const isProt = protectedInsts.includes(inst.id);
+                    const hex = instanceColorById.get(inst.id) || twColorToHex(inst.color);
                     return (
-                      <TextButton
+                      <button
                         key={inst.id}
-                        size="sm"
-                        active={isProt}
+                        type="button"
                         onClick={() => {
                           const next = isProt ? protectedInsts.filter((x) => x !== inst.id) : [...protectedInsts, inst.id];
                           void onUpdateSetting('media_smart_clean_ignored_instances', JSON.stringify(next));
                         }}
+                        style={
+                          isProt
+                            ? { backgroundColor: `${hex}1f`, borderColor: `${hex}55` }
+                            : { borderColor: `${hex}22` }
+                        }
+                        className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                          isProt ? 'text-white' : 'bg-[#0d1016] text-[#9aa6b8] hover:text-white'
+                        }`}
                       >
-                        {inst.name}
-                      </TextButton>
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hex }} />
+                        <span>{inst.name}</span>
+                      </button>
                     );
                   })}
                 </div>
@@ -488,10 +569,23 @@ export function CleanersTab({
                     setLibraryLimits(next);
                     void onUpdateSetting('library_storage_limits', JSON.stringify(next));
                   };
+                  const hex = instanceColorById.get(lib.id) || twColorToHex((lib as any).color);
                   return (
-                    <div key={lib.id} className="p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07] space-y-3">
+                    <div
+                      key={lib.id}
+                      className="p-3.5 rounded-xl bg-[#0d1016] border space-y-3"
+                      style={{
+                        borderColor: `${hex}26`,
+                        borderLeftWidth: 3,
+                        borderLeftColor: hex,
+                        backgroundImage: `linear-gradient(90deg, ${hex}10 0%, transparent 45%)`,
+                      }}
+                    >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-base font-semibold text-white truncate">{lib.name}</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hex }} />
+                          <span className="text-base font-semibold text-white truncate">{lib.name}</span>
+                        </div>
                         <div className="flex items-center gap-1.5">
                           <IconButton
                             icon={<Sparkles />}
@@ -528,8 +622,22 @@ export function CleanersTab({
               <IconButton icon={<RefreshCw />} title="Refresh candidates" size="sm" loading={loadingCandidates} onClick={() => void fetchCandidates()} />
             </div>
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-              {candidates.slice(0, candidatesLimit).map((c, idx) => (
-                <div key={c.key || idx} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]">
+              {candidates.slice(0, candidatesLimit).map((c, idx) => {
+                const hex = instanceColorById.get(c.instanceId);
+                return (
+                <div
+                  key={c.key || idx}
+                  className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#0d1016] border border-white/[0.07]"
+                  style={
+                    hex
+                      ? {
+                          borderLeftWidth: 3,
+                          borderLeftColor: `${hex}cc`,
+                          backgroundImage: `linear-gradient(90deg, ${hex}0c 0%, transparent 32%)`,
+                        }
+                      : undefined
+                  }
+                >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="neutral">#{idx + 1}</Badge>
@@ -537,8 +645,9 @@ export function CleanersTab({
                       {c.isWatched && <Badge tone="ok">Watched</Badge>}
                       {c.ignored && <Badge tone="info">Protected</Badge>}
                     </div>
-                    <div className="text-sm text-[#7f8ba0] tabular-nums">
-                      {c.instanceName} · {formatBytes(c.size)}
+                    <div className="flex items-center gap-1.5 text-sm text-[#7f8ba0] tabular-nums">
+                      {hex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: hex }} />}
+                      <span>{c.instanceName} · {formatBytes(c.size)}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -558,7 +667,8 @@ export function CleanersTab({
                     />
                   </div>
                 </div>
-              ))}
+                );
+              })}
               {candidates.length > candidatesLimit && (
                 <div className="flex justify-center pt-2">
                   <TextButton size="sm" onClick={() => setCandidatesLimit((l) => l + 50)}>+50</TextButton>
@@ -701,7 +811,14 @@ export function CleanersTab({
                     <div className="text-2xl font-semibold tabular-nums text-[#14b8a6]">{nvmeThreshold}%</div>
                   </div>
                 </div>
-                <ProgressBar percent={nvmeData.usedPercent || 0} tone={(nvmeData.usedPercent || 0) >= nvmeThreshold ? 'danger' : 'accent'} height="lg" />
+                <ProgressBar
+                  percent={nvmeData.usedPercent || 0}
+                  tone={(nvmeData.usedPercent || 0) >= nvmeThreshold ? 'danger' : 'accent'}
+                  thresholdPercent={nvmeThreshold}
+                  thresholdTone="danger"
+                  thresholdTitle={`Limit: ${nvmeThreshold}%`}
+                  height="lg"
+                />
               </>
             )}
 
@@ -937,12 +1054,22 @@ export function CleanersTab({
 
           {vdisk && (
             <>
-              <div className="space-y-2 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
-                <div className="flex justify-between text-sm tabular-nums">
+              <div className="space-y-2.5 p-3.5 rounded-xl bg-[#0d1016] border border-white/[0.07]">
+                <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums">
                   <span className="text-[#aeb8c9]">{formatBytes(vdisk.usedBytes)} / {formatBytes(vdisk.totalBytes)}</span>
-                  <span className="text-white font-semibold">{formatBytes(vdisk.freeBytes)} free</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[#7f8ba0]">Limit <span className="text-[#cbd4e1] font-medium">{vdiskThresh}%</span></span>
+                    <span className="text-white font-semibold">{formatBytes(vdisk.freeBytes)} free</span>
+                  </div>
                 </div>
-                <ProgressBar percent={vdisk.usedPercent || 0} tone={(vdisk.usedPercent || 0) >= vdiskThresh ? 'danger' : 'accent'} height="lg" />
+                <ProgressBar
+                  percent={vdisk.usedPercent || 0}
+                  tone={(vdisk.usedPercent || 0) >= vdiskThresh ? 'danger' : 'accent'}
+                  thresholdPercent={vdiskThresh}
+                  thresholdTone="danger"
+                  thresholdTitle={`Limit: ${vdiskThresh}%`}
+                  height="lg"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

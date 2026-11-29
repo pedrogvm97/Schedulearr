@@ -49,6 +49,30 @@ import { getCalendarSyncLiveStatus, runPeriodicCalendarSync } from '@/lib/calend
 import musicDownloadQueue from '@/lib/musicDownloadQueue';
 import { getStreamGuardStatus, updateStreamGuardSettings } from '@/lib/streamGuard';
 import {
+    getVideoAiDashboardSummary,
+    setVideoAiEnabled,
+    setVideoWhisperModelId,
+    setVideoSubBrandLabel,
+    setEmbedMkvTitleEnabled,
+    setQueuePriorityRule,
+    setCpuThreadsAllocation,
+    setLibraryAutoProcess,
+    setTargetSubtitleLanguages,
+    pinVideoPathToQueue,
+    skipVideoPathInQueue,
+    clearSkippedVideoPaths,
+    stopActiveVideoAiJob,
+    startVideoSubtitleInBackground,
+    triggerVideoAiQueueWorker,
+    translateExistingSubtitle,
+    syncSubtitlesToMediaFolders
+} from '@/lib/videoAi';
+import {
+    deleteVideoAiSubtitle,
+    clearVideoAiHistory
+} from '@/lib/db';
+import fs from 'fs';
+import {
     getPhoneBackupTasksSummary,
     triggerPhoneBackupBatch,
     triggerGooglePhotosCleanup,
@@ -111,16 +135,11 @@ export async function GET() {
         const queueBreakdown = getQueueBreakdownAndHistory();
         const studioHistory = getStudioQueueHistory().slice(0, 20);
         const allBooks = getAllAudiobooksMeta();
-        const autoQueueAll = studioConfig.enabled && studioConfig.aiFeaturesEnabled !== false;
         const queuedBooksRaw = allBooks
-            .filter(b => b.queue_enabled || (autoQueueAll && b.status !== 'completed'))
-            .sort((a, b) => {
-                const pA = a.queue_enabled ? (a.queue_priority || 100) : 1000 + (a.queue_priority || 100);
-                const pB = b.queue_enabled ? (b.queue_priority || 100) : 1000 + (b.queue_priority || 100);
-                return pA - pB;
-            });
+            .filter(b => b.queue_enabled)
+            .sort((a, b) => (a.queue_priority || 100) - (b.queue_priority || 100));
         const availableBooks = allBooks
-            .filter(b => !b.queue_enabled && (!autoQueueAll || b.status === 'completed'))
+            .filter(b => !b.queue_enabled)
             .slice(0, 100)
             .map(b => ({
                 book_key: b.book_key,
@@ -309,17 +328,22 @@ export async function GET() {
         // 7. Phone Backup Suite (Immich -> Pixel Bridge -> Google Photos)
         const phoneBackupSuite = await getPhoneBackupTasksSummary();
 
+        // 8. Movie & Video AI Subtitles (FlashSubs)
+        const videoSubtitles = getVideoAiDashboardSummary();
+
         const activeCount =
             activeStreamHubs.length +
             activeEpgSyncs.length +
             activeDvrRecordings.length +
             (studioStatus.isRunning ? 1 : 0) +
+            (videoSubtitles.cpu.isProcessingActive ? 1 : 0) +
             activeTransfers.length +
             (phoneBackupSuite.activeTransfer ? 1 : 0);
 
         const queuedCount =
             scheduledDvrRecordings.length +
             queuedBooks.length +
+            (videoSubtitles.enabled ? videoSubtitles.queueCount : 0) +
             phoneBackupSuite.counts.queued;
 
         const libraryProcessingSummary = getUnifiedLibraryProcessingMetrics();
@@ -340,10 +364,12 @@ export async function GET() {
                 recent: recentDvrRecordings,
                 rulesCount: dvrRules.length
             },
+            videoSubtitles,
             audiobookStudio: {
                 config: {
                     enabled: studioConfig.enabled && !isAiGloballyPaused(),
                     aiPaused: isAiGloballyPaused(),
+                    autoQueueRandomBooks: Boolean(studioConfig.autoQueueRandomBooks),
                     scheduleMode: studioConfig.scheduleMode,
                     sttEngine: studioConfig.sttEngine,
                     artProvider: studioConfig.artProvider,
@@ -505,18 +531,114 @@ export async function POST(request: Request) {
             if (typeof body.scheduleMode === 'string') {
                 next.scheduleMode = body.scheduleMode as any;
             }
+            if (typeof body.autoQueueRandomBooks === 'boolean') {
+                next.autoQueueRandomBooks = body.autoQueueRandomBooks;
+            }
             if (body.resetDailyUsage === true) {
                 next.imagesGeneratedToday = 0;
             }
             const saved = saveAudiobookStudioConfig(next);
-            if (saved.enabled && (body.resetDailyUsage || typeof body.dailyImageQuota === 'number')) {
+            if (saved.enabled && (body.resetDailyUsage || typeof body.dailyImageQuota === 'number' || body.autoQueueRandomBooks === true)) {
                 triggerAudiobookQueueWorker();
             }
             return NextResponse.json({
                 ok: true,
                 config: saved,
-                message: body.resetDailyUsage ? 'Daily art counter reset to 0.' : 'Updated Studio limits.'
+                message: body.resetDailyUsage
+                    ? 'Daily art counter reset to 0.'
+                    : typeof body.autoQueueRandomBooks === 'boolean'
+                        ? (body.autoQueueRandomBooks ? 'Auto-queue random books enabled.' : 'Auto-queue random books disabled.')
+                        : 'Updated Studio limits.'
             });
+        }
+
+        if (action === 'video_ai_action') {
+            const subAction = String(body.subAction || '');
+            if (subAction === 'toggle_enabled') {
+                const enabled = setVideoAiEnabled(Boolean(body.enabled));
+                return NextResponse.json({ ok: true, enabled, message: enabled ? 'Movie Subtitles enabled.' : 'Movie Subtitles paused.' });
+            }
+            if (subAction === 'set_languages' && Array.isArray(body.languages)) {
+                const langs = setTargetSubtitleLanguages(body.languages);
+                return NextResponse.json({ ok: true, targetLanguages: langs, message: 'Languages: ' + langs.map(l => l.toUpperCase()).join(', ') });
+            }
+            if (subAction === 'set_priority' && body.rule) {
+                setQueuePriorityRule(body.rule);
+                return NextResponse.json({ ok: true, message: 'Subtitle queue priority updated.' });
+            }
+            if (subAction === 'set_model' && body.modelId) {
+                const m = setVideoWhisperModelId(String(body.modelId));
+                return NextResponse.json({ ok: true, modelId: m, message: 'Whisper model set to ' + m + '.' });
+            }
+            if (subAction === 'set_threads' && body.threads) {
+                setCpuThreadsAllocation(Number(body.threads));
+                return NextResponse.json({ ok: true, message: 'CPU threads set to ' + body.threads + '.' });
+            }
+            if (subAction === 'set_brand_label') {
+                const brand = setVideoSubBrandLabel(String(body.brandLabel || 'FlashSubs'));
+                return NextResponse.json({ ok: true, brandLabel: brand, message: 'Subtitle label set to ' + brand + '.' });
+            }
+            if (subAction === 'set_embed_mkv') {
+                const en = setEmbedMkvTitleEnabled(Boolean(body.enabled));
+                return NextResponse.json({ ok: true, embedMkvTitle: en, message: en ? 'MKV track title embedding enabled.' : 'Sidecar .srt mode only.' });
+            }
+            if (subAction === 'toggle_library' && body.libraryId) {
+                setLibraryAutoProcess(String(body.libraryId), Boolean(body.enabled));
+                return NextResponse.json({ ok: true, message: 'Subtitle library filter updated.' });
+            }
+            if (subAction === 'pin_movie' && body.videoPath) {
+                pinVideoPathToQueue(String(body.videoPath), true);
+                return NextResponse.json({ ok: true, message: 'Moved movie to #1 in subtitle queue.' });
+            }
+            if (subAction === 'skip_movie' && body.videoPath) {
+                skipVideoPathInQueue(String(body.videoPath));
+                return NextResponse.json({ ok: true, message: 'Skipped movie in subtitle queue.' });
+            }
+            if (subAction === 'clear_skipped') {
+                clearSkippedVideoPaths();
+                return NextResponse.json({ ok: true, message: 'Restored skipped movies.' });
+            }
+            if (subAction === 'run_next') {
+                setTimeout(() => void triggerVideoAiQueueWorker(true), 50);
+                return NextResponse.json({ ok: true, message: 'Started next movie subtitle job.' });
+            }
+            if (subAction === 'run_movie' && body.videoPath) {
+                const r = startVideoSubtitleInBackground({
+                    videoPath: String(body.videoPath),
+                    mediaTitle: String(body.mediaTitle || 'Movie'),
+                    libraryId: body.libraryId ? String(body.libraryId) : '',
+                    libraryName: body.libraryName ? String(body.libraryName) : '',
+                    mediaType: (body.mediaType as any) || 'movie'
+                });
+                return NextResponse.json({ ok: true, ...r });
+            }
+            if (subAction === 'stop_current') {
+                const stopped = stopActiveVideoAiJob();
+                return NextResponse.json({ ok: true, message: stopped ? 'Stopped active subtitle job (checkpoint saved).' : 'No active job.' });
+            }
+            if (subAction === 'translate_subtitle') {
+                const res = await translateExistingSubtitle({
+                    videoPath: body.videoPath,
+                    subId: body.subId,
+                    targetLangs: body.targetLangs
+                });
+                return NextResponse.json({ ok: res.success, ...res, message: res.success ? 'Translated subtitles saved for Plex.' : res.error });
+            }
+            if (subAction === 'delete_subtitle' && body.id) {
+                deleteVideoAiSubtitle(String(body.id));
+                if (body.subPath && fs.existsSync(String(body.subPath))) {
+                    try { fs.unlinkSync(String(body.subPath)); } catch {}
+                }
+                return NextResponse.json({ ok: true, message: 'Subtitle deleted.' });
+            }
+            if (subAction === 'sync_to_media') {
+                const res = syncSubtitlesToMediaFolders();
+                return NextResponse.json({ ok: true, ...res, message: 'Synced ' + res.migrated + ' subtitle(s) to media folders.' });
+            }
+            if (subAction === 'clear_history') {
+                clearVideoAiHistory();
+                return NextResponse.json({ ok: true, message: 'Subtitle history cleared.' });
+            }
         }
 
         if (action === 'book_queue_action' && body.bookKey) {

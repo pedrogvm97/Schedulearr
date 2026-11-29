@@ -38,6 +38,7 @@ import {
   type DeleteMediaOptions,
 } from '@/ui/shared';
 import { proxyImageUrl } from '@/ui/utils/format';
+import { twColorToHex } from '@/lib/instanceColor';
 
 function CountdownBadge({ nextRun }: { nextRun?: string | null }) {
   const [label, setLabel] = useState('—');
@@ -471,6 +472,13 @@ export function AutomationTab({
   };
 
   const activeInstObj = instances.find((i) => i.id === activeInstTab) || null;
+  const instColorById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const inst of instances) {
+      map.set(inst.id, inst.colorHex || twColorToHex(inst.color));
+    }
+    return map;
+  }, [instances]);
   let enabledRank = 0;
 
   return (
@@ -480,11 +488,28 @@ export function AutomationTab({
         <TextButton size="sm" active={activeInstTab === 'ALL'} onClick={() => setActiveInstTab('ALL')}>
           All
         </TextButton>
-        {instances.map((inst) => (
-          <TextButton key={inst.id} size="sm" active={activeInstTab === inst.id} onClick={() => setActiveInstTab(inst.id)}>
-            {inst.name}
-          </TextButton>
-        ))}
+        {instances.map((inst) => {
+          const active = activeInstTab === inst.id;
+          const hex = instColorById.get(inst.id) || twColorToHex(inst.color);
+          return (
+            <button
+              key={inst.id}
+              type="button"
+              onClick={() => setActiveInstTab(inst.id)}
+              style={
+                active
+                  ? { backgroundColor: `${hex}22`, borderColor: `${hex}60` }
+                  : { borderColor: `${hex}24` }
+              }
+              className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                active ? 'text-white' : 'bg-[#0d1016] text-[#9aa6b8] hover:text-white'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hex }} />
+              <span>{inst.name}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Master Scheduler OR Single Instance Header */}
@@ -556,9 +581,20 @@ export function AutomationTab({
           </div>
         </Card>
       ) : (
-        activeInstObj && (
-          <Card className="flex flex-wrap items-center justify-between gap-3">
+        activeInstObj && (() => {
+          const activeHex = instColorById.get(activeInstObj.id) || twColorToHex(activeInstObj.color);
+          return (
+          <Card
+            className="flex flex-wrap items-center justify-between gap-3"
+            style={{
+              borderColor: `${activeHex}2a`,
+              borderLeftWidth: 3.5,
+              borderLeftColor: activeHex,
+              backgroundImage: `linear-gradient(90deg, ${activeHex}12 0%, transparent 45%)`,
+            }}
+          >
             <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: activeHex }} />
               <span className="text-xl font-semibold text-white">{activeInstObj.name}</span>
               <Badge tone="neutral">{activeInstObj.type}</Badge>
             </div>
@@ -585,7 +621,8 @@ export function AutomationTab({
               <IconButton icon={<Play />} title={`Trigger search on ${activeInstObj.name}`} variant="primary" onClick={() => void handleTriggerInstanceSearch(activeInstObj)} />
             </div>
           </Card>
-        )
+          );
+        })()
       )}
 
       {/* Queue Filters & Items */}
@@ -689,9 +726,23 @@ export function AutomationTab({
             const expanded = expandedSeriesKey === key;
             const eps = episodesCache[key] || [];
             const profName = Object.values(profilesMap).find((m) => m[String(item.qualityProfileId)])?.[String(item.qualityProfileId)];
+            const rowHex = instColorById.get(item.instanceId) || (item.instanceColor ? twColorToHex(item.instanceColor) : null);
 
             return (
-              <div key={key} className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden">
+              <div
+                key={key}
+                style={
+                  rowHex
+                    ? {
+                        borderColor: `${rowHex}24`,
+                        borderLeftWidth: 3,
+                        borderLeftColor: `${rowHex}cc`,
+                        backgroundImage: `linear-gradient(90deg, ${rowHex}0d 0%, transparent 36%)`,
+                      }
+                    : undefined
+                }
+                className="rounded-xl bg-[#0d1016] border border-white/[0.07] overflow-hidden"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     {rank !== null && (
@@ -714,7 +765,19 @@ export function AutomationTab({
                         <div className="text-base font-semibold text-white truncate">{item.title}</div>
                         <div className="flex flex-wrap items-center gap-1.5 text-sm text-[#7f8ba0]">
                           {item.year && <span>{item.year}</span>}
-                          {item.instanceName && <Badge tone="neutral">{item.instanceName}</Badge>}
+                          {item.instanceName && (
+                            <span
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium text-[#d8e0ec]"
+                              style={
+                                rowHex
+                                  ? { backgroundColor: `${rowHex}1a`, border: `1px solid ${rowHex}38` }
+                                  : undefined
+                              }
+                            >
+                              {rowHex && <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: rowHex }} />}
+                              {item.instanceName}
+                            </span>
+                          )}
                           {profName && <Badge tone="neutral">{profName}</Badge>}
                         </div>
                       </div>

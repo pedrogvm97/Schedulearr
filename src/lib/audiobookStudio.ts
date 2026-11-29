@@ -136,6 +136,7 @@ export interface AudiobookStudioConfig {
     imagingEnabled?: boolean;
     voiceEnabled?: boolean;
     autoGroupSeriesEnabled?: boolean;
+    autoQueueRandomBooks?: boolean;
     scheduleMode: 'continuous_low_cpu' | 'hourly' | 'overnight' | 'manual_only';
     sttEngine: 'whisper_tiny_local' | 'openai_whisper' | 'gemini_audio' | 'acoustic_cadence';
     cpuThreads: number;
@@ -211,6 +212,7 @@ const DEFAULT_STUDIO_CONFIG: AudiobookStudioConfig = {
     imagingEnabled: true,
     voiceEnabled: true,
     autoGroupSeriesEnabled: true,
+    autoQueueRandomBooks: false,
     scheduleMode: 'continuous_low_cpu',
     sttEngine: 'whisper_tiny_local',
     cpuThreads: 1,
@@ -431,6 +433,7 @@ export const saveAudiobookStudioConfig = (partial: Partial<AudiobookStudioConfig
     let imagingEnabled = partial.imagingEnabled !== undefined ? Boolean(partial.imagingEnabled) : (current.imagingEnabled ?? true);
     let voiceEnabled = partial.voiceEnabled !== undefined ? Boolean(partial.voiceEnabled) : (current.voiceEnabled ?? true);
     let autoGroupSeriesEnabled = partial.autoGroupSeriesEnabled !== undefined ? Boolean(partial.autoGroupSeriesEnabled) : (current.autoGroupSeriesEnabled ?? true);
+    const autoQueueRandomBooks = partial.autoQueueRandomBooks !== undefined ? Boolean(partial.autoQueueRandomBooks) : Boolean(current.autoQueueRandomBooks);
 
     if (transcribeEnabled === false) {
         sceningEnabled = false;
@@ -455,6 +458,7 @@ export const saveAudiobookStudioConfig = (partial: Partial<AudiobookStudioConfig
         imagingEnabled,
         voiceEnabled,
         autoGroupSeriesEnabled,
+        autoQueueRandomBooks,
         apiMetrics: partial.apiMetrics ? { ...(current.apiMetrics || DEFAULT_API_METRICS), ...partial.apiMetrics } : (current.apiMetrics || DEFAULT_API_METRICS),
         apiKeys: incomingKeys,
         keyPool: incomingKeys,
@@ -6065,17 +6069,14 @@ export const runSingleSceningOrImagingStep = async (
     }
 
     const allBooks = getAllAudiobooksMeta();
-    const autoQueueAll = config.enabled && config.aiFeaturesEnabled !== false;
     const candidateBooks = allBooks
-        .filter(b => (b.queue_enabled || autoQueueAll || (forceBookKey && b.book_key === forceBookKey)) && b.status !== 'completed')
+        .filter(b => (b.queue_enabled || (forceBookKey && b.book_key === forceBookKey)) && b.status !== 'completed')
         .sort((a, b) => {
             if (forceBookKey) {
                 if (a.book_key === forceBookKey) return -1;
                 if (b.book_key === forceBookKey) return 1;
             }
-            const pA = a.queue_enabled ? (a.queue_priority || 100) : 1000 + (a.queue_priority || 100);
-            const pB = b.queue_enabled ? (b.queue_priority || 100) : 1000 + (b.queue_priority || 100);
-            return pA - pB;
+            return (a.queue_priority || 100) - (b.queue_priority || 100);
         });
 
     let blockedByQuotaCount = 0;
@@ -6256,12 +6257,145 @@ export const triggerIncrementalSceningAndImaging = (
 };
 
 /**
+ * Ensures cached library audiobooks exist in SQLite and picks ONE random incomplete
+ * book that is not currently queued, adding it to the queue so the library progressively
+ * finishes without dumping every book at once.
+ */
+export const pickAndEnqueueRandomIncompleteBook = (): AudiobookBookMeta | null => {
+    const config = getAudiobookStudioConfig();
+
+    // 1. Discover any cached Theater audiobook items not yet synced into audiobooks_meta
+    try {
+        const libs = getTheaterLibraries().filter(l => {
+            const t = String(l.type || '').toLowerCase();
+            return t === 'audiobooks' || t === 'audiobook' || /\baudiobooks?\b/i.test(l.name || '');
+        });
+        const grouped = new Map<string, { title: string; author: string; thumb: string; libId: string; tracks: any[] }>();
+        for (const lib of libs) {
+            const cached = getCachedTheaterItems(lib.id)?.items || [];
+            for (const item of cached) {
+                const rawAlbum = String(item.album || item.bookTitle || item.title || item.name || '').trim();
+                const rawAuthor = String(item.artist || item.author || 'Unknown').trim();
+                if (!rawAlbum) continue;
+                const parsed = parseCleanBookTitleAndNumber(rawAlbum, item.folder, item.path || item.filePath);
+                const canon = parseAndCanonicalizeAuthor(rawAuthor);
+                const bookKey = `${canon.canonicalAuthor.toLowerCase()} - ${parsed.cleanTitle.toLowerCase()}`;
+                const existing = grouped.get(bookKey);
+                if (existing) {
+                    existing.tracks.push(item);
+                    if (!existing.thumb && (item.posterUrl || item.thumb)) existing.thumb = item.posterUrl || item.thumb;
+                } else {
+                    grouped.set(bookKey, {
+                        title: parsed.cleanTitle,
+                        author: canon.canonicalAuthor,
+                        thumb: String(item.posterUrl || item.thumb || ''),
+                        libId: lib.id,
+                        tracks: [item]
+                    });
+                }
+            }
+        }
+        for (const [bookKey, grp] of grouped.entries()) {
+            const existingMeta = getAudiobookMeta(bookKey, grp.title, grp.author);
+            const targetKey = existingMeta?.book_key || bookKey;
+            const existingChapters = getAudiobookChaptersMeta(targetKey);
+            if (!existingMeta || existingChapters.length === 0) {
+                upsertAudiobookMeta({
+                    book_key: targetKey,
+                    title: existingMeta?.title || grp.title,
+                    author: existingMeta?.author || grp.author,
+                    thumb: existingMeta?.thumb || grp.thumb,
+                    library_id: existingMeta?.library_id || grp.libId,
+                    total_chapters: grp.tracks.length,
+                    queue_enabled: existingMeta?.queue_enabled ?? false,
+                    transcribe_enabled: existingMeta?.transcribe_enabled ?? true,
+                    scening_enabled: existingMeta?.scening_enabled ?? true,
+                    illustrate_enabled: existingMeta?.illustrate_enabled ?? true,
+                });
+                const sorted = [...grp.tracks].sort((a, b) =>
+                    String(a.title || a.name || '').localeCompare(String(b.title || b.name || ''), undefined, { numeric: true })
+                );
+                sorted.forEach((t, idx) => {
+                    const cKey = t.ratingKey || t.chapterKey || t.id || `${targetKey}::ch${idx + 1}`;
+                    const filePath = t.path || t.filePath || '';
+                    const rawDur = Number(t.duration ?? t.durationMs ?? t.durationSec ?? 0);
+                    const durSec = rawDur > 0 ? Math.round(rawDur > 10000 ? rawDur / 1000 : rawDur) : 0;
+                    upsertAudiobookChapterMeta({
+                        chapter_key: String(cKey),
+                        book_key: targetKey,
+                        chapter_index: idx + 1,
+                        title: t.title || t.name || `Chapter ${idx + 1}`,
+                        file_path: filePath || undefined,
+                        duration_sec: durSec === 300 ? 0 : durSec
+                    });
+                });
+                recalculateAudiobookTotals(targetKey);
+            }
+        }
+    } catch {}
+
+    const allBooks = getAllAudiobooksMeta();
+    const globalTranscribeOn = config.transcribeEnabled !== false;
+    const globalSceningOn = config.sceningEnabled !== false;
+    const globalImagingOn = globalSceningOn && config.imagingEnabled !== false;
+
+    const incompletePool = allBooks.filter(b => {
+        if (b.queue_enabled || b.status === 'completed') return false;
+        const chapters = getAudiobookChaptersMeta(b.book_key);
+        if (chapters.length === 0) return false;
+
+        let hasPendingWork = false;
+        for (const ch of chapters) {
+            const hasTranscript = Boolean(
+                ch.transcription_status === 'completed' &&
+                ch.synced_lyrics &&
+                !isFakePlaceholderTranscript(ch.synced_lyrics) &&
+                ch.synced_lyrics.trim().length > 20
+            );
+            if (globalTranscribeOn && !hasTranscript && ch.transcription_status !== 'failed') {
+                hasPendingWork = true;
+                break;
+            }
+            const validScenes = (ch.images || []).filter(i => i && i.kept !== false && !String(i.url || '').toLowerCase().includes('.svg'));
+            const paintedScenes = validScenes.filter(i => Boolean(i.url && i.url.trim().length > 0));
+            if (globalSceningOn && validScenes.length === 0 && ch.illustration_status !== 'failed') {
+                hasPendingWork = true;
+                break;
+            }
+            if (globalImagingOn && (validScenes.length === 0 || paintedScenes.length < validScenes.length) && ch.illustration_status !== 'failed') {
+                hasPendingWork = true;
+                break;
+            }
+        }
+        return hasPendingWork;
+    });
+
+    if (incompletePool.length === 0) return null;
+
+    const chosen = incompletePool[Math.floor(Math.random() * incompletePool.length)];
+    const maxPriority = allBooks.reduce((m, b) => Math.max(m, b.queue_priority || 0), 0);
+    const updated = upsertAudiobookMeta({
+        ...chosen,
+        queue_enabled: true,
+        queue_priority: maxPriority + 1,
+        transcribe_enabled: true,
+        scening_enabled: globalSceningOn,
+        illustrate_enabled: globalImagingOn,
+        status: 'queued'
+    });
+    console.log(`🎲 [AudiobookStudio] Auto-queued random incomplete book: "${updated.title}" (${incompletePool.length} remaining in library)`);
+    return updated;
+};
+
+/**
  * Pipelined Priority Queue Coordinator:
  * 1. Wakes up the Scening & Imaging worker (`triggerIncrementalSceningAndImaging`) so chapters with >= 180s transcript
  *    get scened and chapters with >= 2 scenes get painted concurrently.
  * 2. Advances Stage 1 (Transcription) across queued books in priority order (`queue_priority ASC`).
  *    As soon as Book 1's transcription finishes (even while Book 1 is still doing Scening and Imaging!),
  *    Transcription immediately moves on to Book 2 in the queue!
+ * 3. When all currently queued books finish and `autoQueueRandomBooks` is enabled, automatically picks
+ *    one random incomplete book from the library and queues it.
  */
 export const processAudiobookPriorityQueueStep = async (
     forceBookKey?: string,
@@ -6291,18 +6425,22 @@ export const processAudiobookPriorityQueueStep = async (
         }
 
         const allBooks = getAllAudiobooksMeta();
-        const autoQueueAll = config.enabled && config.aiFeaturesEnabled !== false;
-        const candidateBooks = allBooks
-            .filter(b => (b.queue_enabled || autoQueueAll || (forceBookKey && b.book_key === forceBookKey)) && b.status !== 'completed')
+        let candidateBooks = allBooks
+            .filter(b => (b.queue_enabled || (forceBookKey && b.book_key === forceBookKey)) && b.status !== 'completed')
             .sort((a, b) => {
                 if (forceBookKey) {
                     if (a.book_key === forceBookKey) return -1;
                     if (b.book_key === forceBookKey) return 1;
                 }
-                const pA = a.queue_enabled ? (a.queue_priority || 100) : 1000 + (a.queue_priority || 100);
-                const pB = b.queue_enabled ? (b.queue_priority || 100) : 1000 + (b.queue_priority || 100);
-                return pA - pB;
+                return (a.queue_priority || 100) - (b.queue_priority || 100);
             });
+
+        if (candidateBooks.length === 0 && config.autoQueueRandomBooks && config.enabled && !forceBookKey && !forceChapterKey) {
+            const picked = pickAndEnqueueRandomIncompleteBook();
+            if (picked) {
+                candidateBooks = [picked];
+            }
+        }
 
         if (candidateBooks.length === 0) {
             updateLiveStatus({
@@ -6313,7 +6451,7 @@ export const processAudiobookPriorityQueueStep = async (
                 activeChapterTitle: null,
                 activeTask: null,
                 progress: 0,
-                lastLog: autoQueueAll
+                lastLog: config.autoQueueRandomBooks
                     ? 'Idle — All library audiobooks completed'
                     : allBooks.some(b => b.queue_enabled)
                         ? 'Idle — All queued audiobooks completed'
@@ -6416,6 +6554,32 @@ export const processAudiobookPriorityQueueStep = async (
         }
 
         const freshCfg = getAudiobookStudioConfig();
+        // If all currently queued books finished cleanly (no quota block, no errors), auto-add a random incomplete book if enabled!
+        if (
+            freshCfg.autoQueueRandomBooks &&
+            freshCfg.enabled &&
+            blockedByQuotaCount === 0 &&
+            failedChaptersCount === 0 &&
+            !forceBookKey &&
+            !forceChapterKey
+        ) {
+            for (const b of candidateBooks) {
+                if (b.queue_enabled && b.status !== 'completed') {
+                    upsertAudiobookMeta({ ...b, status: 'completed' });
+                }
+            }
+            const nextRandom = pickAndEnqueueRandomIncompleteBook();
+            if (nextRandom) {
+                updateLiveStatus({
+                    isRunning: true,
+                    activeBookKey: nextRandom.book_key,
+                    activeBookTitle: nextRandom.title,
+                    lastLog: `Auto-queued random book: ${nextRandom.title}`
+                });
+                return true;
+            }
+        }
+
         let idleReason = 'Idle — All queued chapters up to date';
         if (!freshCfg.enabled && !forceBookKey && !forceChapterKey && !forceIgnoreQuota) {
             idleReason = 'Paused by user';
