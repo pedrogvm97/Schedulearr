@@ -148,9 +148,21 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   const { playingAudio, openExpandedPlayer } = usePlayer();
 
-  const [version, setVersion] = useState('0.7.3');
-  const [downloadsCount, setDownloadsCount] = useState(0);
-  const [tasksCount, setTasksCount] = useState(0);
+  const [version, setVersion] = useState('0.7.4');
+  const [downloadCounts, setDownloadCounts] = useState({
+    totalActive: 0,
+    torrentsCount: 0,
+    mediaJobsCount: 0,
+    deviceSyncCount: 0,
+  });
+  const [taskCounts, setTaskCounts] = useState({
+    total: 0,
+    books: 0,
+    video: 0,
+    music: 0,
+    photos: 0,
+    system: 0,
+  });
   const [expanded, setExpanded] = useState(false);
   const [flyout, setFlyout] = useState<{ href: string; top: number } | null>(null);
   const [openAccordion, setOpenAccordion] = useState<string>(pathname);
@@ -192,11 +204,37 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         ]);
         if (dRes.ok) {
           const dd = await dRes.json();
-          setDownloadsCount(dd.totalActive || 0);
+          setDownloadCounts({
+            totalActive: Number(dd.totalActive || 0),
+            torrentsCount: Number(dd.torrentsCount || 0),
+            mediaJobsCount: Number(dd.mediaJobsCount || 0),
+            deviceSyncCount: Number(dd.deviceSyncCount || 0),
+          });
         }
         if (oRes.ok) {
           const od = await oRes.json();
-          setTasksCount((od.items || []).length);
+          const items: any[] = Array.isArray(od.items) ? od.items : [];
+          let books = 0;
+          let video = 0;
+          let music = 0;
+          let photos = 0;
+          let system = 0;
+          for (const it of items) {
+            const cat = String(it?.category || '').toLowerCase();
+            if (cat === 'audiobook' || cat === 'audiobooks' || cat === 'books') books += 1;
+            else if (cat === 'video' || cat === 'subtitles' || cat === 'tv_movies' || cat === 'dvr' || cat === 'epg') video += 1;
+            else if (cat === 'music' || cat === 'lyrics') music += 1;
+            else if (cat === 'photo' || cat === 'photos' || cat === 'backup') photos += 1;
+            else system += 1;
+          }
+          setTaskCounts({
+            total: items.length,
+            books,
+            video,
+            music,
+            photos,
+            system,
+          });
         }
       } catch {}
     };
@@ -229,8 +267,27 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const currentSub = currentSection.children?.find((c) => isSubActive(currentSection, c));
 
   const badgeCount = (href: string): number => {
-    if (href === '/tasks') return tasksCount;
-    if (href === '/downloads') return downloadsCount;
+    if (href === '/tasks') return taskCounts.total;
+    if (href === '/downloads') return downloadCounts.totalActive;
+    return 0;
+  };
+
+  const subBadgeCount = (sectionHref: string, subHref: string): number => {
+    if (sectionHref === '/downloads') {
+      if (subHref === '/downloads') {
+        return downloadCounts.torrentsCount + downloadCounts.mediaJobsCount;
+      }
+      if (subHref === '/downloads?tab=devices') {
+        return downloadCounts.deviceSyncCount;
+      }
+    }
+    if (sectionHref === '/tasks') {
+      if (subHref === '/tasks?tab=audiobooks') return taskCounts.books;
+      if (subHref === '/tasks?tab=tv_movies') return taskCounts.video;
+      if (subHref === '/tasks?tab=music') return taskCounts.music;
+      if (subHref === '/tasks?tab=photos') return taskCounts.photos;
+      if (subHref === '/tasks?tab=system') return taskCounts.system;
+    }
     return 0;
   };
 
@@ -368,20 +425,28 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                     <div className="mt-1 ml-5 pl-3 border-l border-white/[0.08] space-y-0.5">
                       {section.children!.map((sub) => {
                         const subActive = isSubActive(section, sub);
+                        const subCount = subBadgeCount(section.href, sub.href);
                         return (
                           <Link
                             key={sub.href}
                             href={sub.href}
-                            title={`${section.label} — ${sub.label}`}
+                            title={`${section.label} — ${sub.label}${subCount > 0 ? ` (${subCount} active)` : ''}`}
                             className={cn(
-                              'flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-sm font-medium transition-colors [&>svg]:w-4 [&>svg]:h-4',
+                              'flex items-center justify-between gap-2 h-9 px-2.5 rounded-lg text-sm font-medium transition-colors',
                               subActive
                                 ? 'bg-[#14b8a6]/14 text-[#5eead4]'
                                 : 'text-[#8794a8] hover:bg-white/[0.04] hover:text-white'
                             )}
                           >
-                            {sub.icon}
-                            <span className="truncate">{sub.label}</span>
+                            <span className="flex items-center gap-2.5 min-w-0 [&>svg]:w-4 [&>svg]:h-4 [&>svg]:shrink-0">
+                              {sub.icon}
+                              <span className="truncate">{sub.label}</span>
+                            </span>
+                            {subCount > 0 && (
+                              <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#14b8a6]/22 text-[#5eead4] text-xs font-semibold tabular-nums inline-flex items-center justify-center shrink-0">
+                                {subCount}
+                              </span>
+                            )}
                           </Link>
                         );
                       })}
@@ -401,20 +466,28 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                       </div>
                       {section.children!.map((sub) => {
                         const subActive = isSubActive(section, sub);
+                        const subCount = subBadgeCount(section.href, sub.href);
                         return (
                           <Link
                             key={sub.href}
                             href={sub.href}
                             onClick={() => setFlyout(null)}
                             className={cn(
-                              'flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-sm font-medium transition-colors [&>svg]:w-[18px] [&>svg]:h-[18px]',
+                              'flex items-center justify-between gap-2 h-10 px-2.5 rounded-lg text-sm font-medium transition-colors',
                               subActive
                                 ? 'bg-[#14b8a6]/15 text-[#5eead4]'
                                 : 'text-[#aeb8c9] hover:bg-white/[0.06] hover:text-white'
                             )}
                           >
-                            {sub.icon}
-                            <span>{sub.label}</span>
+                            <span className="flex items-center gap-2.5 min-w-0 [&>svg]:w-[18px] [&>svg]:h-[18px] [&>svg]:shrink-0">
+                              {sub.icon}
+                              <span className="truncate">{sub.label}</span>
+                            </span>
+                            {subCount > 0 && (
+                              <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#14b8a6]/22 text-[#5eead4] text-xs font-semibold tabular-nums inline-flex items-center justify-center shrink-0">
+                                {subCount}
+                              </span>
+                            )}
                           </Link>
                         );
                       })}
@@ -556,18 +629,26 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                   <div className="ml-6 pl-3 border-l border-white/[0.08] grid grid-cols-2 gap-1.5 py-1">
                     {section.children!.map((sub) => {
                       const subActive = isSubActive(section, sub);
+                      const subCount = subBadgeCount(section.href, sub.href);
                       return (
                         <Link
                           key={sub.href}
                           href={sub.href}
                           onClick={() => setMobileMenuOpen(false)}
                           className={cn(
-                            'flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium [&>svg]:w-4 [&>svg]:h-4',
+                            'flex items-center justify-between gap-2 h-10 px-3 rounded-lg text-sm font-medium',
                             subActive ? 'bg-[#14b8a6]/16 text-[#5eead4]' : 'bg-white/[0.03] text-[#aeb8c9]'
                           )}
                         >
-                          {sub.icon}
-                          <span className="truncate">{sub.label}</span>
+                          <span className="flex items-center gap-2 min-w-0 [&>svg]:w-4 [&>svg]:h-4 [&>svg]:shrink-0">
+                            {sub.icon}
+                            <span className="truncate">{sub.label}</span>
+                          </span>
+                          {subCount > 0 && (
+                            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#14b8a6]/25 text-[#5eead4] text-xs font-semibold tabular-nums inline-flex items-center justify-center shrink-0">
+                              {subCount}
+                            </span>
+                          )}
                         </Link>
                       );
                     })}

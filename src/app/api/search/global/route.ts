@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import db, { getInstances, getTheaterLibraries, getCachedTheaterItems } from '@/lib/db';
+import db, { getInstances, getTheaterLibraries, getCachedTheaterItems, getSetting } from '@/lib/db';
 import axios from 'axios';
 import { sanitizeSongMetadata } from '@/lib/songSanitizer';
 
@@ -17,6 +17,15 @@ export async function GET(req: Request) {
         const cleanQ = encodeURIComponent(q);
         const inLibraries: any[] = [];
         const externalAvailable: any[] = [];
+        const people: any[] = [];
+        const personCreditTitles: Array<{
+            title: string;
+            type: 'movie' | 'series';
+            tmdbId: number;
+            year?: string;
+            personName: string;
+            character?: string;
+        }> = [];
 
         // 1. Search Local Theater Libraries in SQLite Cache
         try {
@@ -136,19 +145,51 @@ export async function GET(req: Request) {
             );
         }
 
-        // 2.5 TMDB Direct Search (guarantees movie and TV series results even if Radarr/Sonarr are offline)
+        // 2.5 TMDB Direct Search (movies, TV shows, AND people/actors/directors + their filmography!)
         promises.push(
-            axios.get(`https://api.themoviedb.org/3/search/multi?api_key=45dbdd59a37121e50c890834ba73055e&query=${cleanQ}&include_adult=false`, {
-                timeout: 5000
-            }).then(res => {
-                if (Array.isArray(res.data?.results)) {
-                    for (const item of res.data.results) {
+            (async () => {
+                try {
+                    const TMDB_KEY = (getSetting('tmdb_api_key') || process.env.TMDB_API_KEY || '').trim();
+                    if (!TMDB_KEY) return;
+                    const res = await axios.get(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&query=${cleanQ}&include_adult=false`, {
+                        timeout: 5000
+                    });
+                    const results = Array.isArray(res.data?.results) ? res.data.results : [];
+                    const matchedPeople: any[] = [];
+
+                    for (const item of results) {
+                        if (item.media_type === 'person') {
+                            const profileUrl = item.profile_path
+                                ? `https://image.tmdb.org/t/p/w300${item.profile_path}`
+                                : null;
+                            const knownFor = Array.isArray(item.known_for)
+                                ? item.known_for
+                                      .map((k: any) => k.title || k.name)
+                                      .filter(Boolean)
+                                      .slice(0, 4)
+                                : [];
+                            const pObj = {
+                                id: item.id,
+                                tmdbId: item.id,
+                                name: item.name,
+                                department: item.known_for_department || 'Acting',
+                                profileUrl,
+                                popularity: Number(item.popularity || 0),
+                                knownFor,
+                            };
+                            matchedPeople.push(pObj);
+                            if (people.length < 6 && !people.some((p) => p.id === pObj.id)) {
+                                people.push(pObj);
+                            }
+                            continue;
+                        }
+
                         if (item.media_type !== 'movie' && item.media_type !== 'tv') continue;
                         const isMovie = item.media_type === 'movie';
                         const title = isMovie ? item.title : item.name;
                         const year = (isMovie ? item.release_date : item.first_air_date)?.split('-')[0];
                         const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null;
-                        
+
                         const exists = externalAvailable.some(e => e.title?.toLowerCase() === title?.toLowerCase()) ||
                                        inLibraries.some(e => e.title?.toLowerCase() === title?.toLowerCase());
                         if (!exists) {
@@ -169,8 +210,84 @@ export async function GET(req: Request) {
                             });
                         }
                     }
-                }
-            }).catch(() => null)
+
+                    // If the query matched an actor/director (e.g. "Daniel Craig"), expand their combined credits
+                    // so BOTH local library movies/shows AND online discovery return their real filmography!
+                    const topPerson = matchedPeople.sort((a, b) => b.popularity - a.popularity)[0];
+                    if (topPerson?.id) {
+                        try {
+                            const credRes = await axios.get(
+                                `https://api.themoviedb.org/3/person/${topPerson.id}/combined_credits?api_key=${TMDB_KEY}`,
+                                { timeout: 4500 }
+                            );
+                            const castList = Array.isArray(credRes.data?.cast) ? credRes.data.cast : [];
+                            const crewList = Array.isArray(credRes.data?.crew)
+                                ? credRes.data.crew.filter((c: any) =>
+                                      ['Director', 'Writer', 'Creator', 'Executive Producer'].includes(c.job)
+                                  )
+                                : [];
+                            const combined = [...castList, ...crewList];
+                            const seenCredit = new Set<string>();
+                            combined.sort((a: any, b: any) => {
+                                const scoreA = Number(a.vote_count || 0) * 0.4 + Number(a.popularity || 0) * 10;
+                                const scoreB = Number(b.vote_count || 0) * 0.4 + Number(b.popularity || 0) * 10;
+                                return scoreB - scoreA;
+                            });
+
+                            let addedExtFromPerson = 0;
+                            for (const c of combined) {
+                                if (c.media_type !== 'movie' && c.media_type !== 'tv') continue;
+                                const isMovie = c.media_type === 'movie';
+                                const title = isMovie ? c.title : c.name;
+                                if (!title) continue;
+                                const key = `${c.media_type}:${c.id}`;
+                                if (seenCredit.has(key)) continue;
+                                seenCredit.add(key);
+
+                                const year = (isMovie ? c.release_date : c.first_air_date)?.split('-')[0];
+                                const poster = c.poster_path ? `https://image.tmdb.org/t/p/w500${c.poster_path}` : null;
+
+                                personCreditTitles.push({
+                                    title,
+                                    type: isMovie ? 'movie' : 'series',
+                                    tmdbId: c.id,
+                                    year,
+                                    personName: topPerson.name,
+                                    character: c.character || c.job || undefined,
+                                });
+
+                                if (addedExtFromPerson < 24 && poster) {
+                                    const exists = externalAvailable.some(
+                                        (e) =>
+                                            (e.tmdbId && e.tmdbId === c.id) ||
+                                            e.title?.toLowerCase() === title.toLowerCase()
+                                    );
+                                    if (!exists) {
+                                        addedExtFromPerson += 1;
+                                        externalAvailable.push({
+                                            id: `tmdb-person-${c.media_type}-${c.id}`,
+                                            tmdbId: c.id,
+                                            isTmdb: true,
+                                            title,
+                                            year,
+                                            overview: c.overview,
+                                            posterUrl: poster,
+                                            category: 'video',
+                                            type: isMovie ? 'movie' : 'series',
+                                            source: topPerson.name,
+                                            character: c.character || c.job || undefined,
+                                            isLocal: false,
+                                            ratings: c.vote_average,
+                                            popularity: c.popularity,
+                                            raw: c,
+                                        });
+                                    }
+                                }
+                            }
+                        } catch {}
+                    }
+                } catch {}
+            })()
         );
 
         // 3. Query Online Music (Deezer + iTunes + YouTube Scrape)
@@ -332,7 +449,9 @@ export async function GET(req: Request) {
             query: q,
             inLibraries,
             externalAvailable,
-            totalFound: inLibraries.length + externalAvailable.length
+            people,
+            personCreditTitles,
+            totalFound: inLibraries.length + externalAvailable.length + people.length
         });
     } catch (error: any) {
         console.error('API /search/global error:', error);

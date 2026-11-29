@@ -662,8 +662,23 @@ export async function GET(req: Request) {
                                     ? `/api/theater/stream?plexPart=${encodeURIComponent(partKey)}&instanceId=${plex.id}&ratingKey=${encodeURIComponent(ratingKey)}&localPath=${encodeURIComponent(localFilePath)}`
                                     : (ratingKey ? `/api/theater/stream?ratingKey=${encodeURIComponent(ratingKey)}&instanceId=${plex.id}&localPath=${encodeURIComponent(localFilePath)}` : '');
 
+                                const plexActors: string[] = Array.isArray(item.Role)
+                                    ? item.Role.map((r: any) => String(r?.tag || '').trim()).filter(Boolean).slice(0, 24)
+                                    : [];
+                                const plexDirectors: string[] = Array.isArray(item.Director)
+                                    ? item.Director.map((d: any) => String(d?.tag || '').trim()).filter(Boolean).slice(0, 8)
+                                    : [];
+                                const plexGenres: string[] = Array.isArray(item.Genre)
+                                    ? item.Genre.map((g: any) => String(g?.tag || '').trim()).filter(Boolean).slice(0, 10)
+                                    : [];
+
                                 plexItems.push({
                                     id: `plex-${item.ratingKey || item.key}`,
+                                    actors: plexActors.length > 0 ? plexActors : undefined,
+                                    directors: plexDirectors.length > 0 ? plexDirectors : undefined,
+                                    genres: plexGenres.length > 0 ? plexGenres : undefined,
+                                    studio: item.studio || undefined,
+                                    overview: item.summary || undefined,
                                     name: item.title,
                                     title: item.title,
                                     seriesTitle: isShow ? item.title : item.grandparentTitle,
@@ -745,6 +760,11 @@ export async function GET(req: Request) {
                                     ratingKey: pItem.ratingKey,
                                     posterUrl: lItem.posterUrl || pItem.posterUrl,
                                     streamUrl: lItem.streamUrl || pItem.streamUrl,
+                                    actors: pItem.actors || lItem.actors,
+                                    directors: pItem.directors || lItem.directors,
+                                    genres: pItem.genres || lItem.genres,
+                                    studio: pItem.studio || lItem.studio,
+                                    overview: pItem.overview || lItem.overview,
                                     instanceId: pItem.instanceId,
                                     instanceName: pItem.instanceName,
                                     libraryId: lib.id,

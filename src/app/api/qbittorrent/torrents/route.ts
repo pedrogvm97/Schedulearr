@@ -53,20 +53,20 @@ export async function GET() {
         };
 
         const arrQueuePromises = [
-            ...radarrInstances.map(inst => fetch(`${inst.url}/api/v3/queue?apiKey=${inst.api_key}&pageSize=1000`).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } }))),
-            ...sonarrInstances.map(inst => fetch(`${inst.url}/api/v3/queue?apiKey=${inst.api_key}&pageSize=1000`).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } })))
+            ...radarrInstances.map(inst => fetch(`${inst.url}/api/v3/queue?apiKey=${inst.api_key}&pageSize=1000`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } }))),
+            ...sonarrInstances.map(inst => fetch(`${inst.url}/api/v3/queue?apiKey=${inst.api_key}&pageSize=1000`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } })))
         ];
 
         const arrHistoryPromises = [
-            ...radarrInstances.map(inst => fetch(`${inst.url}/api/v3/history?apiKey=${inst.api_key}&pageSize=1000&eventType=1`).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } }))),
-            ...sonarrInstances.map(inst => fetch(`${inst.url}/api/v3/history?apiKey=${inst.api_key}&pageSize=1000&eventType=1`).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } })))
+            ...radarrInstances.map(inst => fetch(`${inst.url}/api/v3/history?apiKey=${inst.api_key}&pageSize=1000&eventType=1`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } }))),
+            ...sonarrInstances.map(inst => fetch(`${inst.url}/api/v3/history?apiKey=${inst.api_key}&pageSize=1000&eventType=1`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()).then(data => ({ inst, data })).catch(() => ({ inst, data: { records: [] } })))
         ];
 
         const [queueResults, historyResults, radarrLib, sonarrLib] = await Promise.all([
             Promise.all(arrQueuePromises),
             Promise.all(arrHistoryPromises),
-            Promise.all(radarrInstances.map(inst => fetch(`${inst.url}/api/v3/movie?apiKey=${inst.api_key}`).then(r => r.json()).catch(() => []))),
-            Promise.all(sonarrInstances.map(inst => fetch(`${inst.url}/api/v3/series?apiKey=${inst.api_key}`).then(r => r.json()).catch(() => [])))
+            Promise.all(radarrInstances.map(inst => fetch(`${inst.url}/api/v3/movie?apiKey=${inst.api_key}`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()).catch(() => []))),
+            Promise.all(sonarrInstances.map(inst => fetch(`${inst.url}/api/v3/series?apiKey=${inst.api_key}`, { signal: AbortSignal.timeout(4000) }).then(r => r.json()).catch(() => [])))
         ]);
 
         // Process Queues with instance context

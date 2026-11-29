@@ -313,6 +313,30 @@ export function DownloadsWorkspace() {
 
       {activeTab === 'downloads' && (
         <div className="space-y-3">
+          {/* Source Breakdown Pills when any transfers exist */}
+          {totalCount > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <TextButton size="sm" active={mediaFilter === 'all'} onClick={() => setMediaFilter('all')}>
+                All ({totalCount})
+              </TextButton>
+              {torrents.length > 0 && (
+                <TextButton size="sm" active={mediaFilter === 'torrents'} onClick={() => setMediaFilter('torrents')}>
+                  Torrents ({torrents.length})
+                </TextButton>
+              )}
+              {musicJobs.length > 0 && (
+                <TextButton size="sm" active={mediaFilter === 'music'} onClick={() => setMediaFilter('music')}>
+                  Music ({musicJobs.length})
+                </TextButton>
+              )}
+              {deviceQueue.length > 0 && (
+                <TextButton size="sm" active={mediaFilter === 'devices'} onClick={() => setMediaFilter('devices')}>
+                  Devices ({deviceQueue.length})
+                </TextButton>
+              )}
+            </div>
+          )}
+
           {/* Clean Hairline Table Header (Desktop — only when items exist) */}
           {totalCount > 0 && (
           <div className="hidden md:grid grid-cols-12 gap-3 px-3 py-2 border-b border-white/[0.07] text-sm font-medium text-[#657185]">

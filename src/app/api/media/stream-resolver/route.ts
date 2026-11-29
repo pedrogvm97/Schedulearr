@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
+import { getSetting } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
         const mediaType = (searchParams.get('type') || 'movie') as 'movie' | 'tv';
         const season = parseInt(searchParams.get('season') || '1', 10);
         const episode = parseInt(searchParams.get('episode') || '1', 10);
+        const tmdbKey = (getSetting('tmdb_api_key') || process.env.TMDB_API_KEY || TMDB_DEFAULT_KEY).trim();
 
         let resolvedImdbId = imdbId;
         let resolvedTmdbId = tmdbId;
@@ -21,14 +23,14 @@ export async function GET(req: Request) {
         if (!resolvedImdbId && resolvedTmdbId) {
             try {
                 const endpoint = mediaType === 'tv'
-                    ? `https://api.themoviedb.org/3/tv/${resolvedTmdbId}/external_ids?api_key=${TMDB_DEFAULT_KEY}`
-                    : `https://api.themoviedb.org/3/movie/${resolvedTmdbId}/external_ids?api_key=${TMDB_DEFAULT_KEY}`;
+                    ? `https://api.themoviedb.org/3/tv/${resolvedTmdbId}/external_ids?api_key=${tmdbKey}`
+                    : `https://api.themoviedb.org/3/movie/${resolvedTmdbId}/external_ids?api_key=${tmdbKey}`;
                 const extRes = await axios.get(endpoint, { timeout: 4000 });
                 if (extRes.data?.imdb_id) resolvedImdbId = extRes.data.imdb_id;
             } catch {}
         } else if (resolvedImdbId && !resolvedTmdbId) {
             try {
-                const findRes = await axios.get(`https://api.themoviedb.org/3/find/${encodeURIComponent(resolvedImdbId)}?api_key=${TMDB_DEFAULT_KEY}&external_source=imdb_id`, {
+                const findRes = await axios.get(`https://api.themoviedb.org/3/find/${encodeURIComponent(resolvedImdbId)}?api_key=${tmdbKey}&external_source=imdb_id`, {
                     timeout: 4000
                 });
                 if (mediaType === 'tv' && findRes.data?.tv_results?.length > 0) {

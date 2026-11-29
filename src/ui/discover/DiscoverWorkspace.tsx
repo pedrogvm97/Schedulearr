@@ -26,6 +26,7 @@ import {
   Check,
   Loader2,
   Disc,
+  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -48,6 +49,7 @@ import {
   DeleteMediaDialog,
   MusicInspectorDialog,
   ManageLibrariesDialog,
+  PersonDetailsModal,
   type DeleteMediaOptions,
 } from '@/ui/shared';
 import { AudiobooksStudio } from './AudiobooksStudio';
@@ -119,6 +121,9 @@ export function DiscoverWorkspace() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<any>(null);
   const [selectedMusic, setSelectedMusic] = useState<any>(null);
+  const [searchPeople, setSearchPeople] = useState<any[]>([]);
+  const [personCreditCredits, setPersonCreditCredits] = useState<any[]>([]);
+  const [personModalId, setPersonModalId] = useState<number | null>(null);
 
   // Add Media Modal
   const [addItem, setAddItem] = useState<any>(null);
@@ -289,11 +294,54 @@ export function DiscoverWorkspace() {
           if (filterPopularity > 0) params.set('minPopularity', String(filterPopularity));
         }
 
-        const r = await fetch(`/api/${targetArrType}/lookup?${params.toString()}`);
+        const qTrim = searchQuery.trim();
+        const [r, gRes] = await Promise.all([
+          fetch(`/api/${targetArrType}/lookup?${params.toString()}`),
+          qTrim.length >= 2 && !append
+            ? fetch(`/api/search/global?q=${encodeURIComponent(qTrim)}`).then((x) => (x.ok ? x.json() : null)).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+
+        if (!qTrim) {
+          setSearchPeople([]);
+          setPersonCreditCredits([]);
+        } else if (gRes) {
+          setSearchPeople(Array.isArray(gRes.people) ? gRes.people : []);
+          setPersonCreditCredits(Array.isArray(gRes.personCreditTitles) ? gRes.personCreditTitles : []);
+        }
+
+        const personExt =
+          gRes && Array.isArray(gRes.externalAvailable)
+            ? gRes.externalAvailable
+                .filter((e: any) =>
+                  mediaType === 'movie' ? e.type === 'movie' : e.type === 'series' || e.type === 'tv'
+                )
+                .map((e: any) => ({
+                  ...e,
+                  type: mediaType,
+                  remotePoster: e.posterUrl,
+                  poster: e.posterUrl,
+                  tmdbId: e.tmdbId || e.raw?.id,
+                }))
+            : [];
+
         if (r.ok) {
           const d = await r.json();
           const list = (Array.isArray(d) ? d : d.results || []).map((x: any) => ({ ...x, type: mediaType }));
-          setDiscoverItems((prev) => (append ? [...prev, ...list] : list));
+          const seen = new Set(
+            list.map((x: any) => (x.tmdbId ? `tmdb:${x.tmdbId}` : `t:${String(x.title || '').toLowerCase()}`))
+          );
+          const merged = [...list];
+          for (const pe of personExt) {
+            const k = pe.tmdbId ? `tmdb:${pe.tmdbId}` : `t:${String(pe.title || '').toLowerCase()}`;
+            if (!seen.has(k)) {
+              seen.add(k);
+              merged.push(pe);
+            }
+          }
+          setDiscoverItems((prev) => (append ? [...prev, ...list] : merged));
+        } else if (personExt.length > 0 && !append) {
+          setDiscoverItems(personExt);
         }
       } catch {} finally {
         setLoading(false);
@@ -352,12 +400,31 @@ export function DiscoverWorkspace() {
     return ['All', ...Array.from(set).sort()];
   }, [unifiedPool]);
 
+  const personMatchSets = useMemo(() => {
+    const tmdbIds = new Set<number>();
+    const titles = new Set<string>();
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const c of personCreditCredits) {
+      if ((mediaType === 'movie' && c?.type === 'movie') || (mediaType === 'series' && c?.type === 'series')) {
+        if (c.tmdbId) tmdbIds.add(Number(c.tmdbId));
+        if (c.title) titles.add(norm(String(c.title)));
+      }
+    }
+    return { tmdbIds, titles };
+  }, [personCreditCredits, mediaType]);
+
   const filteredSorted = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     return unifiedPool
       .filter((item) => {
         const title = String(item.title || item.artistName || item.name || '').toLowerCase();
-        if (q && item._inLibrary && !title.includes(q)) return false;
+        if (q && item._inLibrary && !title.includes(q)) {
+          const matchesPerson =
+            (item.tmdbId && personMatchSets.tmdbIds.has(Number(item.tmdbId))) ||
+            personMatchSets.titles.has(norm(title));
+          if (!matchesPerson) return false;
+        }
         if (filterGenre !== 'All' && mediaType !== 'music') {
           const gs = (item.genres || []).map((g: any) => (typeof g === 'string' ? g : g?.name || ''));
           if (gs.length > 0 && !gs.includes(filterGenre)) return false;
@@ -383,7 +450,7 @@ export function DiscoverWorkspace() {
         if (sortBy === 'lastAired') return dir * (new Date(a.previousAiring || 0).getTime() - new Date(b.previousAiring || 0).getTime());
         return dir * (Number(a.popularity || a.ratings?.value || 0) - Number(b.popularity || b.ratings?.value || 0));
       });
-  }, [unifiedPool, searchQuery, filterGenre, filterYear, filterMinSizeGb, sortBy, sortDir, mediaType]);
+  }, [unifiedPool, searchQuery, filterGenre, filterYear, filterMinSizeGb, sortBy, sortDir, mediaType, personMatchSets]);
 
   const pageSize = 30;
   const totalPages = Math.max(1, Math.ceil(filteredSorted.length / pageSize));
@@ -898,6 +965,39 @@ export function DiscoverWorkspace() {
       ) : (
         /* Movies / Series / Music Workspace */
         <div className="space-y-5">
+          {searchQuery.trim() && mediaType !== 'music' && searchPeople.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-semibold text-white">People</span>
+                <Badge tone="neutral">{searchPeople.length}</Badge>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {searchPeople.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => setPersonModalId(Number(person.tmdbId || person.id))}
+                    title={`Inspect ${person.name} filmography`}
+                    className="flex items-center gap-3 pr-4 pl-2 py-2 rounded-xl bg-[#11141a] border border-white/[0.08] hover:border-[#14b8a6]/60 hover:bg-[#151922] transition-colors cursor-pointer text-left"
+                  >
+                    <MediaThumb
+                      src={person.profileUrl}
+                      alt={person.name}
+                      fallback={<Users />}
+                      className="w-11 h-11 rounded-lg shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-base font-semibold text-white truncate">{person.name}</div>
+                      {person.department && (
+                        <div className="text-xs text-[#7f8ba0] truncate">{person.department}</div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Media Grid / List */}
           {loading && pagedItems.length === 0 ? (
             <div className="flex justify-center py-20">
@@ -1241,6 +1341,18 @@ export function DiscoverWorkspace() {
         onSelectArtist={(a) => setSearchQuery(a)}
         onSelectLabel={(l) => setSearchQuery(l)}
       />
+
+      {personModalId !== null && (
+        <PersonDetailsModal
+          personId={personModalId}
+          tmdbApiKey={tmdbApiKey}
+          onClose={() => setPersonModalId(null)}
+          onSelectMedia={(m) => {
+            setPersonModalId(null);
+            setSelectedMedia(m);
+          }}
+        />
+      )}
     </div>
   );
 }

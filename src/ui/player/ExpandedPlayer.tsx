@@ -47,6 +47,7 @@ import {
   Gauge,
   Guitar,
   Radio,
+  Disc3,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePlayer, usePlayerProgress } from './PlayerContext';
@@ -55,9 +56,245 @@ import { FretboardDiagram, SingPitchHero } from './FretboardAndPitch';
 import { detectChordFromAnalyser, simplifyChord, transposeChord } from './audioDsp';
 import { formatClock } from '@/ui/utils/format';
 import { getStoredSubtitleAppearance, subtitleAppearanceClasses } from '@/ui/utils/subtitles';
-import type { MediaItem } from './types';
+import type { AnimationMode, MediaItem } from './types';
 
-export function ExpandedPlayer() {
+function MusicArtStage({
+  mode,
+  cover,
+  title,
+  isPlaying,
+  onTogglePlay,
+  size = 'md',
+}: {
+  mode: AnimationMode;
+  cover?: string | null;
+  title: string;
+  isPlaying: boolean;
+  onTogglePlay: () => void;
+  size?: 'md' | 'lg';
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [cover]);
+
+  const showImg = Boolean(cover && !imgFailed);
+
+  if (mode === 'turntable') {
+    const deckSize = size === 'lg' ? 'w-72 h-72 sm:w-96 sm:h-96' : 'w-64 h-64 sm:w-80 sm:h-80';
+    const discSize = size === 'lg' ? 'w-56 h-56 sm:w-72 sm:h-72' : 'w-48 h-48 sm:w-60 sm:h-60';
+    return (
+      <div
+        className={`relative ${deckSize} rounded-[1.75rem] bg-gradient-to-br from-[#191d26] via-[#11141a] to-[#0a0c10] border border-white/[0.09] shadow-[0_24px_60px_rgba(0,0,0,0.65)] flex items-center justify-center select-none overflow-hidden`}
+      >
+        {/* Brushed Plinth Inset */}
+        <div className="absolute inset-2.5 rounded-[1.35rem] bg-gradient-to-b from-[#151820] to-[#0b0d11] border border-white/[0.05] pointer-events-none shadow-inner" />
+
+        {/* Top-Left Vintage Emerald Jewel Pilot Lamp */}
+        <div
+          className="absolute top-4 left-4 z-20 flex items-center pointer-events-none"
+          title={isPlaying ? 'Turntable Drive Active' : 'Standby'}
+        >
+          <div
+            className={`relative w-4 h-4 rounded-full border bg-[#090a0d] flex items-center justify-center p-0.5 shadow-inner transition-all duration-500 ${
+              isPlaying
+                ? 'border-emerald-400/60 shadow-[0_0_12px_rgba(52,211,153,0.75)] ring-1 ring-emerald-500/30'
+                : 'border-white/[0.12] opacity-55'
+            }`}
+          >
+            <div
+              className={`w-full h-full rounded-full transition-all duration-500 relative overflow-hidden ${
+                isPlaying
+                  ? 'bg-gradient-to-tr from-emerald-600 via-emerald-400 to-green-300 shadow-[inset_0_0_4px_rgba(255,255,255,0.7),0_0_10px_#34d399] animate-pulse'
+                  : 'bg-emerald-950/70'
+              }`}
+            >
+              <div className="absolute top-0.5 left-0.5 w-1 h-0.5 rounded-full bg-white/75" />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom-Left Subtle Strobe Pitch Dots */}
+        <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1 pointer-events-none opacity-60">
+          <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-[#14b8a6]' : 'bg-white/20'}`} />
+          <span className="w-1.5 h-1.5 rounded-full bg-white/15" />
+          <span className="w-1.5 h-1.5 rounded-full bg-white/10" />
+        </div>
+
+        {/* Rotating Turntable Platter & Vinyl Record */}
+        <button
+          type="button"
+          onClick={onTogglePlay}
+          title={isPlaying ? 'Click vinyl record to pause' : 'Click vinyl record to play'}
+          className={`relative ${discSize} shrink-0 rounded-full -translate-x-2.5 flex items-center justify-center cursor-pointer group/disc`}
+        >
+          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-zinc-700 via-zinc-800 to-zinc-600 p-1.5 shadow-2xl flex items-center justify-center border border-white/[0.12] group-hover/disc:border-[#14b8a6]/50 transition-colors">
+            <div className="w-full h-full rounded-full bg-[#090a0d] flex items-center justify-center shadow-inner">
+              <div
+                className="relative w-[96%] h-[96%] rounded-full bg-black shadow-2xl flex items-center justify-center overflow-hidden"
+                style={{
+                  animation: 'vinyl-spin 8s linear infinite',
+                  animationPlayState: isPlaying ? 'running' : 'paused',
+                }}
+              >
+                {/* Concentric Vinyl Micro-Grooves */}
+                <div
+                  className="absolute inset-0 rounded-full opacity-90 pointer-events-none"
+                  style={{
+                    background:
+                      'radial-gradient(circle, #000000 30%, #1b1e26 31%, #090a0d 42%, #20242e 43%, #0a0c10 58%, #1d212a 59%, #090a0d 76%, #232833 77%, #050608 100%)',
+                  }}
+                />
+                {/* Rotating Light Sheen Reflection */}
+                <div
+                  className="absolute inset-0 rounded-full pointer-events-none"
+                  style={{
+                    background:
+                      'conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.11) 45deg, transparent 90deg, transparent 180deg, rgba(255,255,255,0.11) 225deg, transparent 270deg)',
+                  }}
+                />
+                {/* Center Record Label (Album Art) */}
+                <div className="relative w-[64%] h-[64%] rounded-full overflow-hidden border-2 border-[#14b8a6]/55 shadow-2xl flex items-center justify-center z-10 pointer-events-none bg-[#171b23]">
+                  {showImg ? (
+                    <img
+                      src={cover!}
+                      alt={title}
+                      onError={() => setImgFailed(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Disc className="w-12 h-12 text-[#657185]" />
+                  )}
+                  {/* Metallic Center Spindle */}
+                  <div className="absolute w-5 h-5 rounded-full bg-[#0b0d10] border border-zinc-400/80 flex items-center justify-center shadow-inner z-20">
+                    <div className="w-2 h-2 rounded-full bg-gradient-to-tr from-zinc-400 via-white to-zinc-300 shadow" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </button>
+
+        {/* Interactive Pivoting Tonearm Assembly */}
+        <button
+          type="button"
+          onClick={onTogglePlay}
+          title={isPlaying ? 'Click tonearm needle to lift & pause' : 'Click tonearm needle to drop & play'}
+          className="absolute top-1.5 right-1.5 w-24 sm:w-28 h-44 sm:h-52 z-30 select-none cursor-pointer group/tonearm bg-transparent border-0"
+        >
+          {/* Pivot Gimbal Base */}
+          <div className="absolute top-2.5 right-2.5 w-11 h-11 rounded-full bg-gradient-to-b from-zinc-600 via-zinc-800 to-zinc-950 border-2 border-zinc-500/80 shadow-2xl flex items-center justify-center group-hover/tonearm:border-[#14b8a6] transition-colors">
+            <div className="w-4 h-4 rounded-full bg-gradient-to-tr from-zinc-300 via-white to-zinc-400 border border-zinc-400 shadow flex items-center justify-center">
+              <div className="w-1.5 h-1.5 rounded-full bg-zinc-900" />
+            </div>
+            {/* Swinging Needle Arm & Stylus Cartridge */}
+            <div
+              className="absolute top-4 left-4 w-6 origin-top transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+              style={{ transform: `rotate(${isPlaying ? 24 : 0}deg)` }}
+            >
+              <div className={`w-1.5 ${size === 'lg' ? 'h-36 sm:h-44' : 'h-32 sm:h-36'} bg-gradient-to-r from-zinc-400 via-zinc-100 to-zinc-500 rounded-full shadow-lg relative`}>
+                <div className="absolute -bottom-1 -left-1.5 w-4 h-6 bg-gradient-to-b from-[#2dd4bf] to-[#0f766e] rounded-sm shadow-md flex items-center justify-center border border-[#5eead4]/70">
+                  <div className={`w-1.5 h-2.5 rounded-full ${isPlaying ? 'bg-[#99f6e4] animate-pulse' : 'bg-zinc-600'}`} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+    );
+  }
+
+  if (mode === 'disc') {
+    const discSize = size === 'lg' ? 'w-64 h-64 sm:w-80 sm:h-80' : 'w-56 h-56 sm:w-72 sm:h-72';
+    return (
+      <button
+        type="button"
+        onClick={onTogglePlay}
+        title={isPlaying ? 'Click spinning disc to pause' : 'Click spinning disc to play'}
+        className={`relative ${discSize} rounded-full p-2 bg-gradient-to-tr from-white/[0.12] via-white/[0.04] to-white/[0.12] border border-white/[0.1] shadow-[0_24px_60px_rgba(0,0,0,0.6)] flex items-center justify-center cursor-pointer group`}
+      >
+        <div
+          className="relative w-full h-full rounded-full overflow-hidden bg-[#11141a] flex items-center justify-center shadow-inner"
+          style={{
+            animation: 'vinyl-spin 10s linear infinite',
+            animationPlayState: isPlaying ? 'running' : 'paused',
+          }}
+        >
+          {showImg ? (
+            <img
+              src={cover!}
+              alt={title}
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <Disc className="w-16 h-16 text-[#657185]" />
+          )}
+          <div
+            className="absolute inset-0 rounded-full pointer-events-none"
+            style={{
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.14) 35deg, transparent 75deg, transparent 180deg, rgba(255,255,255,0.14) 215deg, transparent 255deg)',
+            }}
+          />
+          <div className="absolute w-12 h-12 rounded-full bg-[#090a0d] border-4 border-white/[0.18] shadow-inner flex items-center justify-center">
+            <div className="w-3 h-3 rounded-full bg-gradient-to-tr from-zinc-400 via-white to-zinc-300" />
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  // Plain Art mode
+  const artSize = size === 'lg' ? 'w-64 h-64 sm:w-80 sm:h-80' : 'w-56 h-56 sm:w-72 sm:h-72';
+  return (
+    <div className={`relative ${artSize} rounded-2xl overflow-hidden border border-white/[0.1] shadow-[0_24px_60px_rgba(0,0,0,0.55)] bg-[#11141a]`}>
+      <MediaThumb src={cover} alt={title} fallback={<Disc />} className="w-full h-full" />
+    </div>
+  );
+}
+
+class ExpandedPlayerErrorBoundary extends React.Component<
+  { onRecover: () => void; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { onRecover: () => void; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err: any) {
+    console.error('[ExpandedPlayer] Caught render error:', err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="fixed inset-0 z-[275] bg-[#0b0d10]/95 backdrop-blur-md flex items-center justify-center p-6">
+          <div className="rounded-2xl bg-[#11141a] border border-white/[0.1] p-6 max-w-sm w-full text-center space-y-4">
+            <div className="text-lg font-semibold text-white">Player</div>
+            <div className="flex items-center justify-center gap-2">
+              <TextButton
+                size="sm"
+                variant="active"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  this.props.onRecover();
+                }}
+              >
+                Minimize
+              </TextButton>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ExpandedPlayerInner() {
   const {
     playingAudio,
     isPlaying,
@@ -270,23 +507,6 @@ export function ExpandedPlayer() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isExpandedOpen, photoBookIdx, allBookSceneImages.length, closeExpandedPlayer]);
 
-  if (!isExpandedOpen || !playingAudio) return null;
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      containerRef.current?.requestFullscreen?.().catch(() => {});
-    }
-  };
-
-  const cover = playingAudio.useCustomCover && playingAudio.customCoverUrl
-    ? playingAudio.customCoverUrl
-    : playingAudio.posterUrl;
-
-  const activeLyricIdx = syncedLyrics.reduce((acc, l, idx) => (l.timeSec <= currentTime ? idx : acc), -1);
-  const activeLyricText = activeLyricIdx >= 0 ? syncedLyrics[activeLyricIdx]?.text : '';
-
   const chapterScenes = useMemo(() => {
     const raw = audiobookChapterMeta?.images || [];
     return raw.filter((img: any) => img.url && !String(img.url).endsWith('.svg'));
@@ -304,9 +524,6 @@ export function ExpandedPlayer() {
     return 0;
   }, [chapterScenes, currentTime, duration]);
 
-  const activeSceneIdx = manualSceneIdx !== null && manualSceneIdx < chapterScenes.length ? manualSceneIdx : syncedSceneIdx;
-  const activeScene = chapterScenes[activeSceneIdx] || null;
-
   const activeChordRaw = useMemo(() => {
     if (chordsData.length > 0) {
       const hit = chordsData.reduce((acc, c) => (c.timeSec <= currentTime ? c : acc), chordsData[0]);
@@ -314,6 +531,26 @@ export function ExpandedPlayer() {
     }
     return liveChord || 'C';
   }, [chordsData, currentTime, liveChord]);
+
+  if (!isExpandedOpen || !playingAudio) return null;
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      containerRef.current?.requestFullscreen?.().catch(() => {});
+    }
+  };
+
+  const cover = playingAudio.useCustomCover && playingAudio.customCoverUrl
+    ? playingAudio.customCoverUrl
+    : playingAudio.posterUrl;
+
+  const activeLyricIdx = syncedLyrics.reduce((acc, l, idx) => (l.timeSec <= currentTime ? idx : acc), -1);
+  const activeLyricText = activeLyricIdx >= 0 ? syncedLyrics[activeLyricIdx]?.text : '';
+
+  const activeSceneIdx = manualSceneIdx !== null && manualSceneIdx < chapterScenes.length ? manualSceneIdx : syncedSceneIdx;
+  const activeScene = chapterScenes[activeSceneIdx] || null;
 
   const displayChord = simplifyChord(transposeChord(activeChordRaw, transpose), chordLevel);
   const subCls = subtitleAppearanceClasses(subStyle);
@@ -556,10 +793,38 @@ export function ExpandedPlayer() {
               )}
             </>
           ) : (
-            <div className="flex flex-col items-center gap-6">
-              <div className={`w-64 h-64 sm:w-80 sm:h-80 rounded-full border-4 border-white/[0.07] overflow-hidden shadow-2xl ${isPlaying ? 'animate-spin-slow' : ''}`}>
-                <MediaThumb src={cover} alt={playingAudio.title} fallback={<Disc />} className="w-full h-full" />
+            <div className="flex flex-col items-center gap-5 pb-28">
+              <div className="flex items-center gap-1.5">
+                <IconButton
+                  icon={<Disc3 />}
+                  title="Record player turntable"
+                  size="sm"
+                  active={animationMode === 'turntable'}
+                  onClick={() => setAnimationMode('turntable')}
+                />
+                <IconButton
+                  icon={<Disc />}
+                  title="Spinning disc"
+                  size="sm"
+                  active={animationMode === 'disc'}
+                  onClick={() => setAnimationMode('disc')}
+                />
+                <IconButton
+                  icon={<ImageIcon />}
+                  title="Plain cover art"
+                  size="sm"
+                  active={animationMode === 'art'}
+                  onClick={() => setAnimationMode('art')}
+                />
               </div>
+              <MusicArtStage
+                mode={animationMode}
+                cover={cover}
+                title={playingAudio.title}
+                isPlaying={isPlaying}
+                onTogglePlay={togglePlayPause}
+                size="lg"
+              />
               <div className="text-center space-y-1">
                 <div className="text-2xl font-semibold text-white">{playingAudio.title}</div>
                 <div className="text-base text-[#aeb8c9]">{playingAudio.artist}</div>
@@ -793,26 +1058,38 @@ export function ExpandedPlayer() {
             }`}
           >
             <div className="flex items-center gap-1.5">
-              {(['art', 'turntable', 'disc'] as const).map((m) => (
-                <TextButton key={m} size="sm" active={animationMode === m} onClick={() => setAnimationMode(m)}>
-                  {m === 'art' ? 'Art' : m === 'turntable' ? 'Vinyl' : 'Disc'}
-                </TextButton>
-              ))}
+              <IconButton
+                icon={<Disc3 />}
+                title="Record player turntable"
+                size="sm"
+                active={animationMode === 'turntable'}
+                onClick={() => setAnimationMode('turntable')}
+              />
+              <IconButton
+                icon={<Disc />}
+                title="Spinning disc"
+                size="sm"
+                active={animationMode === 'disc'}
+                onClick={() => setAnimationMode('disc')}
+              />
+              <IconButton
+                icon={<ImageIcon />}
+                title="Plain cover art"
+                size="sm"
+                active={animationMode === 'art'}
+                onClick={() => setAnimationMode('art')}
+              />
             </div>
 
             <div className="flex flex-col items-center gap-4 w-full max-w-md">
-              <div
-                className={`relative overflow-hidden border border-white/[0.1] shadow-2xl ${
-                  animationMode === 'art'
-                    ? 'w-56 h-56 sm:w-72 sm:h-72 rounded-2xl'
-                    : `w-56 h-56 sm:w-72 sm:h-72 rounded-full ${isPlaying ? 'animate-spin-slow' : ''}`
-                }`}
-              >
-                <MediaThumb src={cover} alt={playingAudio.title} fallback={<Disc />} className="w-full h-full" />
-                {animationMode !== 'art' && (
-                  <div className="absolute inset-0 m-auto w-12 h-12 rounded-full bg-[#0b0d10] border-4 border-white/[0.1]" />
-                )}
-              </div>
+              <MusicArtStage
+                mode={animationMode}
+                cover={cover}
+                title={playingAudio.title}
+                isPlaying={isPlaying}
+                onTogglePlay={togglePlayPause}
+                size="md"
+              />
 
               <div className="text-center space-y-1 w-full">
                 <div className="text-2xl font-semibold text-white truncate">{playingAudio.title}</div>
@@ -1224,5 +1501,14 @@ export function ExpandedPlayer() {
         </div>
       )}
     </div>
+  );
+}
+
+export function ExpandedPlayer() {
+  const { closeExpandedPlayer } = usePlayer();
+  return (
+    <ExpandedPlayerErrorBoundary onRecover={closeExpandedPlayer}>
+      <ExpandedPlayerInner />
+    </ExpandedPlayerErrorBoundary>
   );
 }

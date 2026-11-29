@@ -106,7 +106,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [volume, setVolumeState] = useState(0.9);
   const [isMuted, setIsMuted] = useState(false);
   const [playbackSpeed, setPlaybackSpeedState] = useState(1.0);
-  const [animationMode, setAnimationModeState] = useState<AnimationMode>('art');
+  const [animationMode, setAnimationModeState] = useState<AnimationMode>('turntable');
   const [isExpandedOpen, setIsExpandedOpen] = useState(false);
   const [activeVoicePreset, setActiveVoicePreset] = useState('original');
   const [activePersonas, setActivePersonas] = useState<string[]>(['original']);

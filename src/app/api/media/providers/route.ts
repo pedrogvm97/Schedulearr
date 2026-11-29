@@ -13,12 +13,13 @@ export async function GET(req: Request) {
         const imdbId = searchParams.get('imdbId');
         const mediaType = (searchParams.get('type') || 'movie') as 'movie' | 'tv';
 
+        const tmdbKey = (getSetting('tmdb_api_key') || process.env.TMDB_API_KEY || TMDB_DEFAULT_KEY).trim();
         let effectiveTmdbId = tmdbId;
 
         // 1. Resolve TMDB ID from IMDb ID if needed
         if (!effectiveTmdbId && imdbId) {
             try {
-                const findRes = await axios.get(`https://api.themoviedb.org/3/find/${encodeURIComponent(imdbId)}?api_key=${TMDB_DEFAULT_KEY}&external_source=imdb_id`, {
+                const findRes = await axios.get(`https://api.themoviedb.org/3/find/${encodeURIComponent(imdbId)}?api_key=${tmdbKey}&external_source=imdb_id`, {
                     timeout: 5000
                 });
                 if (mediaType === 'tv' && findRes.data?.tv_results?.length > 0) {
@@ -37,8 +38,8 @@ export async function GET(req: Request) {
 
         // 2. Fetch Watch Providers from TMDB
         const endpoint = mediaType === 'tv'
-            ? `https://api.themoviedb.org/3/tv/${effectiveTmdbId}/watch/providers?api_key=${TMDB_DEFAULT_KEY}`
-            : `https://api.themoviedb.org/3/movie/${effectiveTmdbId}/watch/providers?api_key=${TMDB_DEFAULT_KEY}`;
+            ? `https://api.themoviedb.org/3/tv/${effectiveTmdbId}/watch/providers?api_key=${tmdbKey}`
+            : `https://api.themoviedb.org/3/movie/${effectiveTmdbId}/watch/providers?api_key=${tmdbKey}`;
 
         const res = await axios.get(endpoint, { timeout: 6000 });
         const rawResults = res.data?.results || {};

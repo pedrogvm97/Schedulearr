@@ -92,6 +92,7 @@ import {
   AudiobookVoicePicker,
   UNIFIED_ART_STYLES,
   MediaDetailsModal,
+  PersonDetailsModal,
 } from '@/ui/shared';
 import { LiveTvPlayer } from '@/ui/iptv/LiveTvPlayer';
 import { usePlayer } from '@/ui/player/PlayerContext';
@@ -373,10 +374,18 @@ export function TheaterWorkspace() {
   } | null>(null);
 
   // Global & Online search
-  const [globalSearch, setGlobalSearch] = useState<{ inLibraries: any[]; externalAvailable: any[] }>({
+  const [globalSearch, setGlobalSearch] = useState<{
+    inLibraries: any[];
+    externalAvailable: any[];
+    people: any[];
+    personCreditTitles: any[];
+  }>({
     inLibraries: [],
     externalAvailable: [],
+    people: [],
+    personCreditTitles: [],
   });
+  const [personModalId, setPersonModalId] = useState<number | null>(null);
   const [onlineMusicResults, setOnlineMusicResults] = useState<any[]>([]);
   const [searchingOnline, setSearchingOnline] = useState(false);
 
@@ -727,7 +736,7 @@ export function TheaterWorkspace() {
   // Global + Online Music Search (300ms debounced)
   useEffect(() => {
     if (!debouncedSearch) {
-      setGlobalSearch({ inLibraries: [], externalAvailable: [] });
+      setGlobalSearch({ inLibraries: [], externalAvailable: [], people: [], personCreditTitles: [] });
       setOnlineMusicResults([]);
       return;
     }
@@ -743,6 +752,8 @@ export function TheaterWorkspace() {
           setGlobalSearch({
             inLibraries: Array.isArray(d?.inLibraries) ? d.inLibraries : [],
             externalAvailable: Array.isArray(d?.externalAvailable) ? d.externalAvailable : [],
+            people: Array.isArray(d?.people) ? d.people : [],
+            personCreditTitles: Array.isArray(d?.personCreditTitles) ? d.personCreditTitles : [],
           });
         })
         .catch(() => {}),
@@ -1044,25 +1055,77 @@ export function TheaterWorkspace() {
     [activeSelectedLibIds, loadTabItems]
   );
 
+  const personCreditMovieTitles = useMemo(() => {
+    const map = new Map<string, any>();
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const c of globalSearch.personCreditTitles || []) {
+      if (c?.type === 'movie' && c.title) {
+        const k = norm(String(c.title));
+        if (k && !map.has(k)) map.set(k, c);
+      }
+    }
+    return map;
+  }, [globalSearch.personCreditTitles]);
+
+  const personCreditShowTitles = useMemo(() => {
+    const map = new Map<string, any>();
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const c of globalSearch.personCreditTitles || []) {
+      if (c?.type === 'series' && c.title) {
+        const k = norm(String(c.title));
+        if (k && !map.has(k)) map.set(k, c);
+      }
+    }
+    return map;
+  }, [globalSearch.personCreditTitles]);
+
   // ── TAB 1: MOVIES DATA ──
   const filteredMovies = useMemo(() => {
     if (activeTab !== 'movie') return [];
     let list = activeItems.filter((it) => it.category === 'video' || !it.category);
     if (debouncedSearch) {
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       list = list
-        .map((m) => ({ m, score: smartMatchScore(debouncedSearch, m.title, m.name, m.folder, String(m.year || '')) }))
+        .map((m) => {
+          const direct = smartMatchScore(
+            debouncedSearch,
+            m.title,
+            m.name,
+            m.folder,
+            String(m.year || m.releaseYear || ''),
+            ...(Array.isArray(m.actors) ? m.actors : []),
+            ...(Array.isArray(m.directors) ? m.directors : []),
+            ...(Array.isArray(m.genres) ? m.genres : []),
+            m.studio
+          );
+          const creditHit =
+            personCreditMovieTitles.get(norm(String(m.title || ''))) ||
+            personCreditMovieTitles.get(norm(String(m.name || '')));
+          const itemYear = parseInt(String(m.year || m.releaseYear || ''), 10);
+          const creditYear = parseInt(String(creditHit?.year || ''), 10);
+          const yearMatches =
+            !Number.isFinite(itemYear) ||
+            !Number.isFinite(creditYear) ||
+            Math.abs(itemYear - creditYear) <= 1;
+          const score = Math.max(direct, creditHit && yearMatches ? 85 : 0);
+          return { m, score };
+        })
         .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score)
         .map((x) => x.m);
       return list;
     }
     return sortMediaList(list, sortBy, sortDir);
-  }, [activeTab, activeItems, debouncedSearch, sortBy, sortDir]);
+  }, [activeTab, activeItems, debouncedSearch, sortBy, sortDir, personCreditMovieTitles]);
 
   const externalMovieHits = useMemo(() => {
     if (!debouncedSearch || activeTab !== 'movie') return [];
-    return globalSearch.externalAvailable.filter((e) => e.type === 'movie');
-  }, [debouncedSearch, activeTab, globalSearch.externalAvailable]);
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const localTitles = new Set(filteredMovies.map((m) => norm(String(m.title || m.name || ''))));
+    return globalSearch.externalAvailable.filter(
+      (e) => e.type === 'movie' && !localTitles.has(norm(String(e.title || '')))
+    );
+  }, [debouncedSearch, activeTab, globalSearch.externalAvailable, filteredMovies]);
 
   // ── TAB 2: SHOWS DATA ──
   const groupedShows = useMemo(() => {
@@ -1131,20 +1194,40 @@ export function TheaterWorkspace() {
     });
 
     if (debouncedSearch) {
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       list = list
-        .map((s) => ({ s, score: smartMatchScore(debouncedSearch, s.title, s.name) }))
+        .map((s) => {
+          const direct = smartMatchScore(
+            debouncedSearch,
+            s.title,
+            s.name,
+            ...(Array.isArray(s.actors) ? s.actors : []),
+            ...(Array.isArray(s.directors) ? s.directors : []),
+            ...(Array.isArray(s.genres) ? s.genres : []),
+            s.studio
+          );
+          const creditHit =
+            personCreditShowTitles.get(norm(String(s.title || ''))) ||
+            personCreditShowTitles.get(norm(String(s.name || '')));
+          const score = Math.max(direct, creditHit ? 85 : 0);
+          return { s, score };
+        })
         .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score)
         .map((x) => x.s);
       return list;
     }
     return sortMediaList(list, sortBy, sortDir);
-  }, [activeTab, activeItems, debouncedSearch, sortBy, sortDir]);
+  }, [activeTab, activeItems, debouncedSearch, sortBy, sortDir, personCreditShowTitles]);
 
   const externalShowHits = useMemo(() => {
     if (!debouncedSearch || activeTab !== 'show') return [];
-    return globalSearch.externalAvailable.filter((e) => e.type === 'series' || e.type === 'tv');
-  }, [debouncedSearch, activeTab, globalSearch.externalAvailable]);
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const localTitles = new Set(groupedShows.map((s) => norm(String(s.title || s.name || ''))));
+    return globalSearch.externalAvailable.filter(
+      (e) => (e.type === 'series' || e.type === 'tv') && !localTitles.has(norm(String(e.title || '')))
+    );
+  }, [debouncedSearch, activeTab, globalSearch.externalAvailable, groupedShows]);
 
   const openShowDetail = useCallback(async (show: any) => {
     setSelectedShow(show);
@@ -2366,21 +2449,56 @@ export function TheaterWorkspace() {
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'movie' && (
         <div className="space-y-5">
-          {filteredMovies.length === 0 ? (
-            <EmptyState
-              icon={<Film />}
-              title={activeSelectedLibIds.length === 0 && tabLibraries.length > 0 ? 'None' : 'Movies'}
-              action={
-                tabLibraries.length === 0 ? (
-                  <Link
-                    href="/discover?tab=libraries"
-                    className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#14b8a6] text-[#071312] font-semibold text-base hover:bg-[#2dd4bf]"
+          {debouncedSearch && globalSearch.people.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-semibold text-white">People</span>
+                <Badge tone="neutral">{globalSearch.people.length}</Badge>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {globalSearch.people.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => setPersonModalId(Number(person.tmdbId || person.id))}
+                    title={`Inspect ${person.name} filmography`}
+                    className="flex items-center gap-3 pr-4 pl-2 py-2 rounded-xl bg-[#11141a] border border-white/[0.08] hover:border-[#14b8a6]/60 hover:bg-[#151922] transition-colors cursor-pointer text-left"
                   >
-                    Libraries
-                  </Link>
-                ) : undefined
-              }
-            />
+                    <MediaThumb
+                      src={person.profileUrl}
+                      alt={person.name}
+                      fallback={<Users />}
+                      className="w-11 h-11 rounded-lg shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-base font-semibold text-white truncate">{person.name}</div>
+                      {person.department && (
+                        <div className="text-xs text-[#7f8ba0] truncate">{person.department}</div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {filteredMovies.length === 0 ? (
+            !debouncedSearch || (!searchingOnline && globalSearch.people.length === 0 && externalMovieHits.length === 0) ? (
+              <EmptyState
+                icon={<Film />}
+                title={activeSelectedLibIds.length === 0 && tabLibraries.length > 0 ? 'None' : 'Movies'}
+                action={
+                  tabLibraries.length === 0 ? (
+                    <Link
+                      href="/discover?tab=libraries"
+                      className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#14b8a6] text-[#071312] font-semibold text-base hover:bg-[#2dd4bf]"
+                    >
+                      Libraries
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : null
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {filteredMovies.map((movie) => {
@@ -2581,29 +2699,72 @@ export function TheaterWorkspace() {
                 {externalMovieHits.map((hit) => (
                   <div
                     key={hit.id}
-                    className="rounded-2xl bg-[#11141a] border border-white/[0.07] overflow-hidden flex flex-col"
+                    className="group rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
                   >
-                    <MediaThumb
-                      src={hit.posterUrl}
-                      alt={hit.title}
-                      fallback={<Film />}
-                      className="w-full aspect-[2/3]"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailsMedia({
+                          ...hit,
+                          type: 'movie',
+                          poster: hit.posterUrl,
+                          tmdbId: hit.tmdbId || hit.raw?.id,
+                        })
+                      }
+                      className="text-left cursor-pointer"
+                    >
+                      <MediaThumb
+                        src={hit.posterUrl}
+                        alt={hit.title}
+                        fallback={<Film />}
+                        className="w-full aspect-[2/3]"
+                      />
+                    </button>
                     <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                       <div>
-                        <div className="text-base font-semibold text-white line-clamp-2">{hit.title}</div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDetailsMedia({
+                              ...hit,
+                              type: 'movie',
+                              poster: hit.posterUrl,
+                              tmdbId: hit.tmdbId || hit.raw?.id,
+                            })
+                          }
+                          className="text-base font-semibold text-white line-clamp-2 text-left hover:text-[#5eead4] cursor-pointer"
+                        >
+                          {hit.title}
+                        </button>
                         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                           <Badge tone="info">{hit.source || 'Online'}</Badge>
                           {hit.year && <Badge tone="neutral">{hit.year}</Badge>}
                         </div>
                       </div>
-                      <Link
-                        href={`/discover?tab=discover&q=${encodeURIComponent(hit.title || '')}`}
-                        title={`Inspect ${hit.title} in Discover`}
-                        className="inline-flex items-center justify-center h-10 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
-                      >
-                        <ExternalLink className="w-5 h-5" />
-                      </Link>
+                      <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/[0.06]">
+                        <IconButton
+                          icon={<Info />}
+                          title={`Details & Cast for ${hit.title}`}
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() =>
+                            setDetailsMedia({
+                              ...hit,
+                              type: 'movie',
+                              poster: hit.posterUrl,
+                              tmdbId: hit.tmdbId || hit.raw?.id,
+                            })
+                          }
+                        />
+                        <Link
+                          href={`/discover?tab=movie&q=${encodeURIComponent(hit.title || '')}`}
+                          title={`Search ${hit.title} in Media`}
+                          className="inline-flex items-center justify-center h-9 rounded-lg text-[#aeb8c9] hover:bg-white/[0.06] hover:text-white transition-colors"
+                        >
+                          <ExternalLink className="w-5 h-5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -2618,21 +2779,56 @@ export function TheaterWorkspace() {
          ═══════════════════════════════════════════════════════════ */}
       {activeTab === 'show' && (
         <div className="space-y-5">
-          {groupedShows.length === 0 ? (
-            <EmptyState
-              icon={<Tv />}
-              title={activeSelectedLibIds.length === 0 && tabLibraries.length > 0 ? 'None' : 'Shows'}
-              action={
-                tabLibraries.length === 0 ? (
-                  <Link
-                    href="/discover?tab=libraries"
-                    className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#14b8a6] text-[#071312] font-semibold text-base hover:bg-[#2dd4bf]"
+          {debouncedSearch && globalSearch.people.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-semibold text-white">People</span>
+                <Badge tone="neutral">{globalSearch.people.length}</Badge>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {globalSearch.people.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => setPersonModalId(Number(person.tmdbId || person.id))}
+                    title={`Inspect ${person.name} filmography`}
+                    className="flex items-center gap-3 pr-4 pl-2 py-2 rounded-xl bg-[#11141a] border border-white/[0.08] hover:border-[#14b8a6]/60 hover:bg-[#151922] transition-colors cursor-pointer text-left"
                   >
-                    Libraries
-                  </Link>
-                ) : undefined
-              }
-            />
+                    <MediaThumb
+                      src={person.profileUrl}
+                      alt={person.name}
+                      fallback={<Users />}
+                      className="w-11 h-11 rounded-lg shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-base font-semibold text-white truncate">{person.name}</div>
+                      {person.department && (
+                        <div className="text-xs text-[#7f8ba0] truncate">{person.department}</div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {groupedShows.length === 0 ? (
+            !debouncedSearch || (!searchingOnline && globalSearch.people.length === 0 && externalShowHits.length === 0) ? (
+              <EmptyState
+                icon={<Tv />}
+                title={activeSelectedLibIds.length === 0 && tabLibraries.length > 0 ? 'None' : 'Shows'}
+                action={
+                  tabLibraries.length === 0 ? (
+                    <Link
+                      href="/discover?tab=libraries"
+                      className="inline-flex items-center justify-center h-11 px-5 rounded-xl bg-[#14b8a6] text-[#071312] font-semibold text-base hover:bg-[#2dd4bf]"
+                    >
+                      Libraries
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : null
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {groupedShows.map((show) => {
@@ -2822,29 +3018,72 @@ export function TheaterWorkspace() {
                 {externalShowHits.map((hit) => (
                   <div
                     key={hit.id}
-                    className="rounded-2xl bg-[#11141a] border border-white/[0.07] overflow-hidden flex flex-col"
+                    className="group rounded-2xl bg-[#11141a] border border-white/[0.07] hover:border-[#14b8a6]/60 overflow-hidden flex flex-col transition-colors"
                   >
-                    <MediaThumb
-                      src={hit.posterUrl}
-                      alt={hit.title}
-                      fallback={<Tv />}
-                      className="w-full aspect-[2/3]"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailsMedia({
+                          ...hit,
+                          type: 'series',
+                          poster: hit.posterUrl,
+                          tmdbId: hit.tmdbId || hit.raw?.id,
+                        })
+                      }
+                      className="text-left cursor-pointer"
+                    >
+                      <MediaThumb
+                        src={hit.posterUrl}
+                        alt={hit.title}
+                        fallback={<Tv />}
+                        className="w-full aspect-[2/3]"
+                      />
+                    </button>
                     <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                       <div>
-                        <div className="text-base font-semibold text-white line-clamp-2">{hit.title}</div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDetailsMedia({
+                              ...hit,
+                              type: 'series',
+                              poster: hit.posterUrl,
+                              tmdbId: hit.tmdbId || hit.raw?.id,
+                            })
+                          }
+                          className="text-base font-semibold text-white line-clamp-2 text-left hover:text-[#5eead4] cursor-pointer"
+                        >
+                          {hit.title}
+                        </button>
                         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                           <Badge tone="info">{hit.source || 'Online'}</Badge>
                           {hit.year && <Badge tone="neutral">{hit.year}</Badge>}
                         </div>
                       </div>
-                      <Link
-                        href={`/discover?tab=discover&q=${encodeURIComponent(hit.title || '')}`}
-                        title={`Inspect ${hit.title} in Discover`}
-                        className="inline-flex items-center justify-center h-10 rounded-xl bg-[#1b212b] border border-white/[0.1] text-[#dce3ee] hover:border-[#14b8a6] hover:text-white transition-colors"
-                      >
-                        <ExternalLink className="w-5 h-5" />
-                      </Link>
+                      <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/[0.06]">
+                        <IconButton
+                          icon={<Info />}
+                          title={`Details & Cast for ${hit.title}`}
+                          size="sm"
+                          variant="ghost"
+                          className="!min-w-0 !px-0 w-full"
+                          onClick={() =>
+                            setDetailsMedia({
+                              ...hit,
+                              type: 'series',
+                              poster: hit.posterUrl,
+                              tmdbId: hit.tmdbId || hit.raw?.id,
+                            })
+                          }
+                        />
+                        <Link
+                          href={`/discover?tab=series&q=${encodeURIComponent(hit.title || '')}`}
+                          title={`Search ${hit.title} in Media`}
+                          className="inline-flex items-center justify-center h-9 rounded-lg text-[#aeb8c9] hover:bg-white/[0.06] hover:text-white transition-colors"
+                        >
+                          <ExternalLink className="w-5 h-5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -5828,6 +6067,17 @@ export function TheaterWorkspace() {
         <MediaDetailsModal
           item={detailsMedia}
           onClose={() => setDetailsMedia(null)}
+        />
+      )}
+
+      {personModalId !== null && (
+        <PersonDetailsModal
+          personId={personModalId}
+          onClose={() => setPersonModalId(null)}
+          onSelectMedia={(media) => {
+            setPersonModalId(null);
+            setDetailsMedia(media);
+          }}
         />
       )}
 

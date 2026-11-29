@@ -126,7 +126,7 @@ export function SystemTab({
     };
   };
 
-  const currentVer = versionInfo?.currentVersion || '0.7.3';
+  const currentVer = versionInfo?.currentVersion || '0.7.4';
   const latestVer = versionInfo?.latestVersion || currentVer;
   const hasUpdate = semverCompare(latestVer, currentVer) > 0;
   const isDowngrade = selectedTag ? semverCompare(selectedTag, currentVer) < 0 : false;
